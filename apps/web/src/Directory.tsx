@@ -11,6 +11,19 @@ type Entry = { id: string; name: string; party_type: 'person' | 'company'; count
 type Result = { entries: Entry[]; has_more: boolean; can_create: boolean; can_manage_categories: boolean;
   can_assign_categories: boolean; categories: Category[]; currencies: Currency[] };
 
+function whatsappHref(phone: string | undefined, countryCode: string) {
+  if (!phone) return null;
+  const digits = phone.replace(/\D/g, '');
+  const international = phone.trim().startsWith('+') && /^[1-9][0-9]{7,14}$/.test(digits)
+    ? digits
+    : countryCode === 'CO' && /^3[0-9]{9}$/.test(digits)
+      ? '57' + digits
+      : countryCode === 'CO' && /^57[0-9]{10}$/.test(digits)
+        ? digits
+        : null;
+  return international ? `https://wa.me/${international}` : null;
+}
+
 export function Directory({ token, kind }: { token: string; kind: DirectoryKind }) {
   const supplier = kind === 'supplier';
   const [data, setData] = useState<Result | null>(null);
@@ -198,6 +211,12 @@ export function Directory({ token, kind }: { token: string; kind: DirectoryKind 
         </div>
         {entry.contact && <div className="directory-contact">
           {entry.contact.phone && <span>{entry.contact.phone}</span>}
+          {supplier && (() => {
+            const url = whatsappHref(entry.contact?.phone, entry.country_code);
+            return url ? <a className="secondary" href={url} target="_blank" rel="noopener noreferrer">
+              Abrir WhatsApp
+            </a> : <span>No hay teléfono comercial válido para WhatsApp.</span>;
+          })()}
           {entry.contact.email && <span>{entry.contact.email}</span>}
         </div>}
         {supplier && data.can_assign_categories && <form className="catalog-form" onSubmit={(event) => void saveCategories(event, entry)}>
