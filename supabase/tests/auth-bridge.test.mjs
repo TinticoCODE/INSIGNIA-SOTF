@@ -134,7 +134,7 @@ test('el endpoint de estado también aplica revocación empresarial y AAL2', () 
   assert.deepEqual(await status(), []);
 }));
 
-async function grantCatalogRole(code) {
+async function grantCatalogRole(code, register = true) {
   await db.query(`
     insert into sec.user_role (user_id, role_id, assigned_by)
     select account.id, role.id, account.id from sec.app_user as account
@@ -142,7 +142,7 @@ async function grantCatalogRole(code) {
   `, [subject, code]);
   // The fixture models a fresh provider sign-in after role assignment.
   await db.exec('update auth.sessions set created_at = clock_timestamp()');
-  assert.equal((await start()).length, 1);
+  if (register) assert.equal((await start()).length, 1);
 }
 
 const catalog = async (search = '', offset = 0) => (
@@ -322,4 +322,36 @@ test('resumen cuenta datos existentes y omite indicadores sin permiso', () => fi
   const { overview } = (await authRequest({}, 'select public.operational_overview() as overview'))[0];
   assert.deepEqual(overview.metrics, { products: '1', variants: '0', suppliers: '0' });
   assert.ok(Number.isFinite(Date.parse(overview.as_of)));
+}));
+
+async function optInLocalPassword() {
+  await db.exec(`
+    update sec.app_user set email_normalized = 'insignia-prueba-sintetica@example.com';
+    insert into sec.local_password_account (user_id) select id from sec.app_user;
+  `);
+}
+
+test('una cuenta sintética local de inventario puede iniciar y consultar catálogo con AAL1', () => fixture(async () => {
+  await optInLocalPassword();
+  await grantCatalogRole('inventory', false);
+  const claims = { aal: 'aal1' };
+  assert.equal((await start(claims)).length, 1);
+  assert.equal((await status(claims)).length, 1);
+  assert.equal((await authRequest(claims, 'select public.inventory_catalog() as catalog'))[0].catalog.can_create_product, true);
+  await db.exec('delete from sec.local_password_account');
+  assert.deepEqual(await status(claims), []);
+  assert.deepEqual(await start(claims), []);
+}));
+
+test('un administrador sintético sigue necesitando AAL2 aunque figure en la lista local', () => fixture(async () => {
+  await optInLocalPassword();
+  await grantCatalogRole('administrator', false);
+  assert.deepEqual(await start({ aal: 'aal1' }), []);
+  assert.equal((await start()).length, 1);
+}));
+
+test('un colaborador sin alta en la lista local sigue sujeto a AAL2', () => fixture(async () => {
+  await grantCatalogRole('inventory', false);
+  assert.deepEqual(await start({ aal: 'aal1' }), []);
+  assert.equal((await start()).length, 1);
 }));

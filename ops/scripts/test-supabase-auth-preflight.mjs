@@ -98,7 +98,10 @@ try {
   if (prepareWeb) {
     sql(`insert into sec.user_role (user_id, role_id, assigned_by)
          select account.id, role.id, account.id from sec.app_user as account
-         cross join sec.role as role where account.auth_subject = '${user}' and role.code = '${fixtureRole}';`);
+         cross join sec.role as role where account.auth_subject = '${user}' and role.code = '${fixtureRole}';
+         insert into sec.local_password_account (user_id)
+         select id from sec.app_user where auth_subject = '${user}'
+         and '${fixtureRole}' in ('sales', 'inventory', 'accounting');`);
     user = undefined; // Keep only the explicitly requested synthetic browser account.
     console.log('OK cuenta sintética disponible para probar el acceso web');
   } else {

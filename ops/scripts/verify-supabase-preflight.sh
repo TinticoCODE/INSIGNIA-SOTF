@@ -85,6 +85,13 @@ begin
   end if;
 end;
 $$;
+insert into sec.local_password_account (user_id)
+select account.id from sec.app_user as account
+where account.email_normalized ~ '^insignia-prueba-[a-z0-9-]+@example[.]com$'
+  and exists (select 1 from sec.user_role as membership join sec.role as role on role.id = membership.role_id
+    where membership.user_id = account.id and role.code in ('sales', 'inventory', 'accounting') and role.is_builtin)
+on conflict (user_id) do nothing;
+
 select current_setting('server_version') as postgres_version,
        to_regprocedure('public.start_erp_session()') as auth_rpc,
        to_regprocedure('public.erp_session_status()') as status_rpc,

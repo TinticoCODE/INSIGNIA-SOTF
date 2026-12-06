@@ -41,3 +41,9 @@ UI-SEG-01 dispone de acceso por correo y contraseña, inscripción/verificación
 React 19.2.8, React DOM 19.2.8, Vite 7.3.6 y TypeScript 5.9.3 se fijaron a los artefactos de la caché compatibles con la versión instalada de Node. El lockfile y el SBOM conservan la licencia de cada paquete. La web usa los tokens claro/oscuro de E5 y fuentes del sistema mientras se incorpora Inter autohospedada.
 
 La compilación y el chequeo de tipos se ejecutaron en esta sesión. La prueba visual, el recorrido de la web en Supabase real y la migración del endpoint de estado se comprobarán desde el host con Docker. Los módulos de negocio, PWA, recuperación e invitaciones siguen pendientes. No se cerraron CA.
+
+## Acceso con contraseña para pruebas locales
+
+La migración crea una lista privada vacía. El lanzador del preflight aislado inscribe únicamente cuentas sintéticas creadas para Ventas, Inventario o Contabilidad. El SQL exige una cuenta activa, un correo de fixture, pertenencia solo a los roles admitidos y ausencia de permisos individuales. El inicio de sesión web intenta abrir la sesión empresarial tras verificar la contraseña y solicita TOTP cuando el servidor no admite AAL1. Administrador, Propietario y las cuentas ajenas al preflight mantienen el requisito AAL2. Retirar una cuenta de la lista bloquea inmediatamente su sesión AAL1 en los puntos de entrada protegidos.
+
+Se añadieron pruebas SQL para la lista de acceso, el rol Administrador y cuentas sin acceso local. La aplicación de la migración al Supabase del equipo y la comprobación en el navegador siguen pendientes.

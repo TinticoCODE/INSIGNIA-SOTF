@@ -108,7 +108,16 @@ function App() {
     setError('');
     setSignedOut(false);
     try {
-      setAuth(await login(String(fields.get('email')).trim(), String(fields.get('password'))));
+      const identity = await login(String(fields.get('email')).trim(), String(fields.get('password')));
+      const session = await startSession(identity.token);
+      if (session) {
+        setChecking(false);
+        setWarning(false);
+        setSection('home');
+        setSignedIn({ token: identity.token, session });
+      } else {
+        setAuth(identity);
+      }
     } catch {
       setError('No pudimos iniciar sesión. Comprueba tus datos y la conexión.');
     } finally {
