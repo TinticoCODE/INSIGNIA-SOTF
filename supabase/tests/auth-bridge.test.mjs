@@ -212,6 +212,69 @@ test('registra dos variantes, normaliza SKU, conserva idempotencia y rechaza dup
   assert.equal((await catalog()).products[0].variants.length, 2);
 }));
 
+test('asocia proveedores activos a variantes con versión, auditoría e idempotencia', () => fixture(async () => {
+  await grantCatalogRole('inventory');
+  const category = await createCategory(categoryOperation, 'Textiles');
+  const product = await createProduct(productOperation, 'Bolso', category.id);
+  const sku = (await authRequest({},
+    "select public.create_inventory_sku('00000000-0000-4000-8000-0000000000f1', $1, 'BOLSO-AZUL', 'unidad', 'Azul', 'Lona') as sku",
+    [product.id],
+  ))[0].sku;
+  const { rows: [{ supplier_id: supplierId }] } = await db.query(`
+    with party as (insert into crm.party (party_type, display_name, country_code)
+      values ('company', 'Proveedor de lona', 'CO') returning id)
+    insert into buy.supplier (party_id, origin, currency_id)
+    select party.id, 'CO', currency.id from party cross join core.currency as currency where currency.code = 'COP'
+    returning id as supplier_id
+  `);
+  const visible = await catalog();
+  const { rows: [actors] } = await db.query(`select
+    crm.directory_actor('purchasing', 'read_directory', 'directory') is not null as can_read_supplier,
+    inv.catalog_actor('manage_sku_suppliers') is not null as can_manage_links`);
+  assert.equal(visible.can_manage_suppliers, true, JSON.stringify(actors));
+  assert.deepEqual(visible.supplier_options.map(({ id, name }) => [id, name]), [[supplierId, 'Proveedor de lona']]);
+  const key = '00000000-0000-4000-8000-0000000000f2';
+  const save = async (expectedVersion) => (await authRequest({},
+    'select public.set_inventory_sku_suppliers($1, $2, $3, $4) as result',
+    [key, sku.id, [supplierId], expectedVersion],
+  ))[0].result;
+  const result = await save(0);
+  assert.deepEqual(result, { sku_id: sku.id, supplier_ids: [supplierId], version: 1 });
+  assert.deepEqual(await save(0), result);
+  const linked = (await catalog()).products.flatMap(({ variants }) => variants).find(({ id }) => id === sku.id);
+  assert.deepEqual(linked.supplier_ids, [supplierId]);
+  assert.equal(linked.supplier_version, 1);
+  const { rows: [{ total }] } = await db.query("select count(*)::integer as total from sec.audit_event where action = 'set_inventory_sku_suppliers'");
+  assert.equal(total, 1);
+  await db.exec('savepoint stale_supplier_link');
+  await assert.rejects(authRequest({},
+    'select public.set_inventory_sku_suppliers($1, $2, $3, $4)',
+    ['00000000-0000-4000-8000-0000000000f3', sku.id, [], 0],
+  ), { code: '40001' });
+  await db.exec('rollback to savepoint stale_supplier_link');
+}, true));
+
+test('rol de ventas no ve ni puede modificar vínculos con proveedores', () => fixture(async () => {
+  await grantCatalogRole('inventory');
+  const category = await createCategory(categoryOperation, 'Accesorios');
+  const product = await createProduct(productOperation, 'Mochila', category.id);
+  const sku = (await authRequest({},
+    "select public.create_inventory_sku('00000000-0000-4000-8000-0000000000f4', $1, 'MOCHILA', 'unidad') as sku",
+    [product.id],
+  ))[0].sku;
+  await db.exec('delete from sec.user_role; delete from sec.session;');
+  await grantCatalogRole('sales');
+  const listing = await catalog();
+  assert.equal(listing.can_manage_suppliers, false);
+  assert.deepEqual(listing.supplier_options, []);
+  await db.exec('savepoint supplier_link_denied');
+  await assert.rejects(authRequest({},
+    'select public.set_inventory_sku_suppliers($1, $2, $3, $4)',
+    ['00000000-0000-4000-8000-0000000000f5', sku.id, [], 0],
+  ), { code: '42501' });
+  await db.exec('rollback to savepoint supplier_link_denied');
+}));
+
 async function stockFixture(role) {
   await grantCatalogRole(role);
   const category = await createCategory(categoryOperation, 'Empaques');

@@ -67,13 +67,21 @@ begin
     raise exception 'permisos inesperados para start_erp_session';
   end if;
   if to_regprocedure('public.inventory_catalog(text,integer)') is null
+      or to_regprocedure('public.set_inventory_sku_suppliers(uuid,uuid,jsonb,integer)') is null
       or to_regprocedure('public.inventory_stock(uuid,integer)') is null
       or to_regprocedure('public.record_inventory_stock(uuid,text,uuid,text,uuid,text,text)') is null then
     raise exception 'falta un RPC de inventario';
   end if;
   if has_function_privilege('anon', 'public.inventory_stock(uuid,integer)', 'execute')
+      or has_function_privilege('anon', 'public.set_inventory_sku_suppliers(uuid,uuid,jsonb,integer)', 'execute')
       or has_function_privilege('anon', 'public.record_inventory_stock(uuid,text,uuid,text,uuid,text,text)', 'execute') then
     raise exception 'permisos inesperados para inventario';
+  end if;
+  if not has_function_privilege('authenticated', 'public.set_inventory_sku_suppliers(uuid,uuid,jsonb,integer)', 'execute')
+      or has_table_privilege('authenticated', 'inv.sku_supplier', 'select')
+      or has_table_privilege('authenticated', 'inv.sku_supplier', 'insert')
+      or has_table_privilege('anon', 'inv.sku_supplier', 'select') then
+    raise exception 'permisos inesperados para la asociación de proveedores';
   end if;
   if to_regprocedure('public.inventory_minimums()') is null
       or to_regprocedure('public.set_inventory_minimum(uuid,uuid,integer,integer)') is null

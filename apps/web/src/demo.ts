@@ -44,6 +44,7 @@ const currencies = [
 ];
 const supplierCategories: { id: string; name: string }[] = [];
 const supplierCategoryAssignments = new Map<string, { ids: string[]; version: number }>();
+const skuSupplierLinks = new Map<string, { ids: string[]; version: number }>();
 const skuMinimums = new Map<string, { minimum: number; version: number }>();
 const lots: Lot[] = [];
 const moves: Move[] = [];
@@ -119,12 +120,18 @@ export function demoRequest(path: string, input: Record<string, unknown>) {
     case 'inventory_catalog': {
       const matching = products.map(({ categoryId, ...product }) => {
         const { name, kind } = findCategory(categoryId);
-        return { ...product, category: name, kind };
+        return { ...product, category: name, kind, variants: product.variants.map((variant) => ({
+          ...variant,
+          supplier_ids: skuSupplierLinks.get(variant.id)?.ids ?? [],
+          supplier_version: skuSupplierLinks.get(variant.id)?.version ?? 0,
+        })) };
       }).filter((product) => matches(product.name + ' ' + product.category, query)
         || product.variants.some(({ code }) => matches(code, query)));
       const result = page(matching.sort((a, b) => a.name.localeCompare(b.name, 'es-CO')), input);
       return { categories, products: result.selected, has_more: result.has_more,
-        can_create_category: true, can_create_product: true, can_create_sku: true };
+        can_create_category: true, can_create_product: true, can_create_sku: true,
+        can_manage_suppliers: true,
+        supplier_options: directories.supplier.filter((supplier) => supplier.currency).map(({ id, name }) => ({ id, name })) };
     }
     case 'create_inventory_category':
       return record(command, input, () => {
@@ -155,6 +162,21 @@ export function demoRequest(path: string, input: Record<string, unknown>) {
           color: optional(input.sku_color), material: optional(input.sku_material) };
         product.variants.push(variant);
         return { id: variant.id, code };
+      });
+    case 'set_inventory_sku_suppliers':
+      return record(command, input, () => {
+        const skuId = required(input.sku_id);
+        const requested = input.supplier_ids;
+        const current = skuSupplierLinks.get(skuId) ?? { ids: [], version: 0 };
+        if (!Array.isArray(requested) || requested.length > 100
+          || requested.some((id) => typeof id !== 'string' || !directories.supplier.some((supplier) => supplier.id === id && supplier.currency))
+          || new Set(requested).size !== requested.length) throw new DemoError(400);
+        if (input.expected_version !== current.version) throw new DemoError(409);
+        const variant = products.flatMap((product) => product.variants).find((item) => item.id === skuId);
+        if (!variant) throw new DemoError(400);
+        const result = { sku_id: skuId, supplier_ids: [...requested].sort(), version: current.version + 1 };
+        skuSupplierLinks.set(skuId, { ids: result.supplier_ids, version: result.version });
+        return result;
       });
     case 'inventory_stock': {
       const balances = lots.filter((lot) => lot.sku === input.sku_id && lot.balance > 0n)

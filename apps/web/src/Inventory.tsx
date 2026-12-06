@@ -5,7 +5,9 @@ import { Stock } from './Stock';
 
 type CategoryKind = 'merchandise' | 'supply';
 type Category = { id: string; name: string; kind: CategoryKind };
-type Variant = { id: string; code: string; color: string | null; material: string | null; unit: string };
+type Variant = { id: string; code: string; color: string | null; material: string | null; unit: string;
+  supplier_ids: string[]; supplier_version: number };
+type SupplierOption = { id: string; name: string };
 type Product = { id: string; name: string; description: string | null; category: string; kind: CategoryKind; variants: Variant[] };
 type Catalog = {
   categories: Category[];
@@ -14,6 +16,8 @@ type Catalog = {
   can_create_category: boolean;
   can_create_product: boolean;
   can_create_sku: boolean;
+  can_manage_suppliers: boolean;
+  supplier_options: SupplierOption[];
 };
 type WriteForm = 'category' | 'product' | 'sku';
 const formTitles = { category: 'Nueva categoría', product: 'Nuevo producto', sku: 'Nueva variante' };
@@ -36,6 +40,9 @@ export function Inventory({ token }: { token: string }) {
   const [notice, setNotice] = useState('');
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
+  const [supplierSku, setSupplierSku] = useState<Variant | null>(null);
+  const [supplierSelection, setSupplierSelection] = useState<string[]>([]);
+  const [supplierBusy, setSupplierBusy] = useState(false);
   const lastSubmission = useRef<{ key: string; payload: string } | null>(null);
   const heading = useRef<HTMLHeadingElement>(null);
 
@@ -117,6 +124,38 @@ export function Inventory({ token }: { token: string }) {
     }
   }
 
+  async function saveSuppliers(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (!supplierSku || supplierBusy || !catalog?.can_manage_suppliers) return;
+    const fingerprint = JSON.stringify([supplierSku.id, supplierSelection.slice().sort(), supplierSku.supplier_version]);
+    const submission = lastSubmission.current?.payload === fingerprint
+      ? lastSubmission.current : { key: crypto.randomUUID(), payload: fingerprint };
+    lastSubmission.current = submission;
+    setSupplierBusy(true);
+    setError('');
+    setNotice('');
+    try {
+      await rpc('set_inventory_sku_suppliers', token, {
+        operation_key: submission.key, sku_id: supplierSku.id,
+        supplier_ids: supplierSelection, expected_version: supplierSku.supplier_version,
+      });
+      setSupplierSku(null);
+      setPage(0);
+      setRevision((number) => number + 1);
+      setNotice('Proveedores de la variante actualizados.');
+    } catch (cause) {
+      if (cause instanceof AuthError && [400, 409].includes(cause.status)) {
+        setError('La ficha cambió o algún proveedor ya no está activo. Actualiza el catálogo.');
+      } else if (cause instanceof AuthError && [401, 403].includes(cause.status)) {
+        setError('Tu sesión no tiene permiso para asociar proveedores.');
+      } else {
+        setError('No se pudo confirmar la actualización. Reintenta sin cambiar la selección.');
+      }
+    } finally {
+      setSupplierBusy(false);
+    }
+  }
+
   if (selectedSku) return <Stock token={token} sku={selectedSku} back={() => setSelectedSku(null)} />;
 
   return (
@@ -171,12 +210,39 @@ export function Inventory({ token }: { token: string }) {
                   {product.variants.map((variant) => <li key={variant.id}>
                     <button type="button" className="secondary" onClick={() => setSelectedSku(variant)} aria-label={`Ver lotes de ${variant.code}`}>{variant.code}</button>
                     <span>{[variant.color, variant.material, variant.unit].filter(Boolean).join(' · ')}</span>
+                    {catalog.can_manage_suppliers && <>
+                      <span>{variant.supplier_ids.length
+                        ? variant.supplier_ids.map((id) => catalog.supplier_options.find((supplier) => supplier.id === id)?.name)
+                          .filter(Boolean).join(', ')
+                        : 'Sin proveedores asociados'}</span>
+                      <button type="button" className="secondary" disabled={supplierBusy || Boolean(form)}
+                        onClick={() => { setSupplierSku(variant); setSupplierSelection(variant.supplier_ids); }}>
+                        Proveedores
+                      </button>
+                    </>}
                   </li>)}
                 </ul>}
               </div>
               {catalog.can_create_sku && <button className="secondary" disabled={Boolean(form)} onClick={() => openForm('sku', product)}>Agregar variante</button>}
             </li>)}
           </ul>
+          {supplierSku && <form className="catalog-form" onSubmit={saveSuppliers}>
+            <h2>Proveedores de {supplierSku.code}</h2>
+            <p>La asociación solo identifica proveedores para esta variante; no registra precios ni ofertas.</p>
+            {catalog.supplier_options.length ? <fieldset className="offer-tier">
+              <legend>Proveedores activos</legend>
+              {catalog.supplier_options.map((supplier) => <label key={supplier.id}>
+                <input type="checkbox" checked={supplierSelection.includes(supplier.id)} disabled={supplierBusy}
+                  onChange={(event) => setSupplierSelection((current) => event.target.checked
+                    ? [...current, supplier.id] : current.filter((id) => id !== supplier.id))} />
+                {supplier.name}
+              </label>)}
+            </fieldset> : <p className="notice">No hay proveedores activos para asociar.</p>}
+            <div className="catalog-actions">
+              <button className="primary" disabled={supplierBusy}>{supplierBusy ? 'Guardando…' : 'Guardar proveedores'}</button>
+              <button type="button" className="secondary" disabled={supplierBusy} onClick={() => setSupplierSku(null)}>Cancelar</button>
+            </div>
+          </form>}
           {(page > 0 || catalog.has_more) && <div className="catalog-actions">
             <button className="secondary" disabled={page === 0} onClick={() => setPage(page - 1)}>Anterior</button>
             <span>Página {page + 1}</span>
