@@ -94,6 +94,9 @@ try {
        values ('${user}', 'Prueba local Auth', '${email}', 'active');`);
 
   if (prepareWeb) {
+    sql(`insert into sec.user_role (user_id, role_id, assigned_by)
+         select account.id, role.id, account.id from sec.app_user as account
+         cross join sec.role as role where account.auth_subject = '${user}' and role.code = 'inventory';`);
     user = undefined; // Keep only the explicitly requested synthetic browser account.
     console.log('OK cuenta sintética disponible para probar el acceso web');
   } else {
@@ -144,6 +147,7 @@ try {
     try {
       sql(`begin;
         delete from sec.session where user_id = (select id from sec.app_user where auth_subject = '${user}');
+        delete from sec.user_role where user_id = (select id from sec.app_user where auth_subject = '${user}');
         delete from sec.app_user where auth_subject = '${user}';
         commit;`);
       await removeUser(user);

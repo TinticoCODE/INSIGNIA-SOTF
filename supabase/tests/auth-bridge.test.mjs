@@ -42,7 +42,7 @@ async function fixture(run) {
   }
 }
 
-async function authRequest(overrides = {}, statement = 'select * from public.start_erp_session()') {
+async function authRequest(overrides = {}, statement = 'select * from public.start_erp_session()', parameters = []) {
   const claims = {
     sub: subject, session_id: provider, role: 'authenticated', aal: 'aal2', is_anonymous: false,
     ...overrides,
@@ -50,9 +50,11 @@ async function authRequest(overrides = {}, statement = 'select * from public.sta
   await db.query("select set_config('request.jwt.claims', $1, true)", [JSON.stringify(claims)]);
   await db.exec('set local role authenticated');
   try {
-    return (await db.query(statement)).rows;
+    return (await db.query(statement, parameters)).rows;
   } finally {
-    await db.exec('reset role');
+    await db.exec('reset role').catch((error) => {
+      if (error.code !== '25P02') throw error;
+    });
   }
 }
 
@@ -130,4 +132,82 @@ test('el endpoint de estado también aplica revocación empresarial y AAL2', () 
   assert.deepEqual(await status({ aal: 'aal1' }), []);
   await db.exec('update sec.session set revoked_at = now()');
   assert.deepEqual(await status(), []);
+}));
+
+async function grantCatalogRole(code) {
+  await db.query(`
+    insert into sec.user_role (user_id, role_id, assigned_by)
+    select account.id, role.id, account.id from sec.app_user as account
+    cross join sec.role as role where account.auth_subject = $1 and role.code = $2
+  `, [subject, code]);
+  // The fixture models a fresh provider sign-in after role assignment.
+  await db.exec('update auth.sessions set created_at = clock_timestamp()');
+  assert.equal((await start()).length, 1);
+}
+
+const catalog = async (search = '', offset = 0) => (
+  await authRequest({}, 'select public.inventory_catalog($1, $2) as catalog', [search, offset])
+)[0].catalog;
+const createCategory = async (operation, name) => (
+  await authRequest({}, "select public.create_inventory_category($1, $2, 'merchandise') as category", [operation, name])
+)[0].category;
+const createProduct = async (operation, name, categoryId) => (
+  await authRequest({}, 'select public.create_inventory_product($1, $2, $3) as product', [operation, name, categoryId])
+)[0].product;
+const categoryOperation = '00000000-0000-4000-8000-000000000041';
+const productOperation = '00000000-0000-4000-8000-000000000042';
+
+test('catálogo autorizado registra categoría y producto una sola vez y conserva auditoría', () => fixture(async () => {
+  await grantCatalogRole('inventory');
+  assert.equal((await catalog()).can_create_product, true);
+  const category = await createCategory(categoryOperation, 'Termos');
+  assert.deepEqual(await createCategory(categoryOperation, 'Termos'), category);
+  const product = await createProduct(productOperation, 'Vaso térmico', category.id);
+  assert.deepEqual(await createProduct(productOperation, 'Vaso térmico', category.id), product);
+  const result = await catalog('termos');
+  assert.deepEqual(result.products.map(({ id }) => id), [product.id]);
+  const { rows: [{ total }] } = await db.query("select count(*)::integer as total from sec.audit_event where entity_kind like 'inv.%'");
+  assert.equal(total, 2);
+  assert.deepEqual(await catalog('platos').then(({ products }) => products), []);
+}));
+
+test('rol de ventas puede leer el catálogo y no puede crear categorías', () => fixture(async () => {
+  await grantCatalogRole('sales');
+  assert.equal((await catalog()).can_create_category, false);
+  await db.exec('savepoint before_denied');
+  await assert.rejects(createCategory(categoryOperation, 'Sin permiso'), { code: '42501' });
+  await db.exec('rollback to savepoint before_denied');
+  const { rows: [{ total }] } = await db.query('select count(*)::integer as total from inv.category');
+  assert.equal(total, 0);
+}));
+
+test('revocación bloquea el endpoint de catálogo', () => fixture(async () => {
+  await grantCatalogRole('inventory');
+  await db.exec('update sec.session set revoked_at = now()');
+  // A transaction error also cancels the local role reset; isolate the read.
+  await db.exec('savepoint before_denied');
+  await assert.rejects(catalog(), { code: '42501' });
+  await db.exec('rollback to savepoint before_denied');
+}));
+
+test('registra dos variantes, normaliza SKU, conserva idempotencia y rechaza duplicados', () => fixture(async () => {
+  await grantCatalogRole('inventory');
+  const category = await createCategory(categoryOperation, 'Termos');
+  const product = await createProduct(productOperation, 'Vaso térmico', category.id);
+  const addVariant = async (key, code, color) => (await authRequest({},
+    "select public.create_inventory_sku($1, $2, $3, 'unidad', $4, 'Acero') as sku",
+    [key, product.id, code, color],
+  ))[0].sku;
+  const blackKey = '00000000-0000-4000-8000-000000000043';
+  const redKey = '00000000-0000-4000-8000-000000000044';
+  const black = await addVariant(blackKey, ' term-negro ', 'Negro');
+  assert.deepEqual(await addVariant(blackKey, 'TERM-NEGRO', 'Negro'), black);
+  await addVariant(redKey, 'term-rojo', 'Rojo');
+  const result = await catalog('term-rojo');
+  assert.deepEqual(result.products[0].variants.map(({ code, color }) => [code, color]),
+    [['TERM-NEGRO', 'Negro'], ['TERM-ROJO', 'Rojo']]);
+  await db.exec('savepoint before_duplicate');
+  await assert.rejects(addVariant('00000000-0000-4000-8000-000000000045', 'term-negro', 'Gris'), { code: '23505' });
+  await db.exec('rollback to savepoint before_duplicate');
+  assert.equal((await catalog()).products[0].variants.length, 2);
 }));

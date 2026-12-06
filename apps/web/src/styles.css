@@ -80,3 +80,20 @@ button { min-height: 44px; border-radius: .55rem; padding: .5rem .85rem; font-we
   .auth-layout { grid-template-columns: 5fr 6fr; }
   .auth-aside { display: flex; flex-direction: column; justify-content: flex-end; }
 }
+.panel-nav, .catalog-actions { display: flex; flex-wrap: wrap; align-items: center; gap: .55rem; }
+.panel-nav { margin-bottom: 1.75rem; }
+.panel-nav [aria-current="page"] { background: var(--hover); font-weight: 750; }
+.catalog { display: grid; gap: 1rem; }
+.catalog-heading { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 1rem; }
+.catalog-form { width: min(100%, 33rem); padding: 1rem; background: var(--surface); border: 1px solid var(--border); border-radius: .75rem; }
+.catalog-search { display: flex; flex-wrap: wrap; gap: .65rem; align-items: end; }
+.catalog-search label { flex: 1 1 11rem; max-width: 24rem; }
+textarea { resize: vertical; font: inherit; padding: .6rem; border: 1px solid var(--control); color: var(--foreground); background: var(--surface); border-radius: .5rem; }
+.product-list { padding: 0; margin: 0; list-style: none; background: var(--surface); border: 1px solid var(--border); border-radius: .75rem; }
+.product-list > li { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .4rem 1rem; padding: .8rem 1rem; overflow-wrap: anywhere; }
+.product-list > li + li { border-top: 1px solid var(--border); }
+.product-list h2 { font-size: 1rem; }
+.product-list p { margin: .2rem 0 0; }
+.product-list span { color: var(--muted); font-size: .875rem; }
+.variant-list { margin: .35rem 0 0; padding-left: 1rem; }
+.variant-list strong { font-size: .875rem; }

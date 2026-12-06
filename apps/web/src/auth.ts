@@ -14,7 +14,7 @@ export class AuthError extends Error {
   }
 }
 
-async function request<T>(path: string, body?: object, token?: string, method = 'POST'): Promise<T> {
+export async function request<T>(path: string, body?: object, token?: string, method = 'POST'): Promise<T> {
   if (!authConfigured) throw new AuthError(503);
   const headers = new Headers({ apikey: publishableKey, 'Content-Type': 'application/json' });
   if (token) headers.set('Authorization', 'Bearer ' + token);

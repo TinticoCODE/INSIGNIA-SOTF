@@ -3,6 +3,7 @@ import type { FormEvent } from 'react';
 import { createRoot } from 'react-dom/client';
 import { AuthError, authConfigured, enroll, login, logout, sessionStatus, startSession, verify } from './auth';
 import type { Session } from './auth';
+import { Inventory } from './Inventory';
 import './styles.css';
 
 type Authentication = { token: string; factorId?: string; enrollmentSecret?: string };
@@ -19,6 +20,7 @@ function Brand() {
 
 function App() {
   const [theme, setTheme] = useState<Theme>('auto');
+  const [section, setSection] = useState<'home' | 'inventory'>('home');
   const [auth, setAuth] = useState<Authentication | null>(null);
   const [signedIn, setSignedIn] = useState<SignedIn | null>(null);
   const [busy, setBusy] = useState(false);
@@ -35,7 +37,7 @@ function App() {
 
   useEffect(() => {
     title.current?.focus();
-  }, [mode]);
+  }, [mode, section]);
 
   useEffect(() => {
     if (!signedIn) return;
@@ -143,6 +145,7 @@ function App() {
       setChecking(false);
       setWarning(false);
       setAuth(null);
+      setSection('home');
       setSignedIn({ token: verifiedToken, session });
     } catch {
       if (verifiedToken) {
@@ -191,7 +194,12 @@ function App() {
 
       <main id="contenido" className={signedIn ? 'panel-frame' : 'auth-frame'}>
         {signedIn ? (
-          <section className="panel">
+          <>
+            <nav className="panel-nav" aria-label="Navegación del ERP">
+              <button className="secondary" aria-current={section === 'home' ? 'page' : undefined} onClick={() => setSection('home')}>Inicio</button>
+              <button className="secondary" aria-current={section === 'inventory' ? 'page' : undefined} onClick={() => setSection('inventory')}>Inventario</button>
+            </nav>
+            {section === 'inventory' ? <Inventory token={signedIn.token} /> : <section className="panel">
             <h1 ref={title} tabIndex={-1}>Inicio</h1>
             <p className="subtitle">Tu espacio de trabajo de Insignia ERP.</p>
             <article className="session-card" aria-labelledby="session-title">
@@ -201,7 +209,8 @@ function App() {
               </p>
               <dl><dt>Vence a las</dt><dd>{time.format(new Date(signedIn.session.expires_at))}</dd></dl>
             </article>
-          </section>
+          </section>}
+          </>
         ) : (
           <div className="auth-layout">
             <aside className="auth-aside" aria-label="Identidad de Insignia">
