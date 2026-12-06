@@ -9,6 +9,7 @@ type Variant = { id: string; code: string; color: string | null; material: strin
   supplier_ids: string[]; supplier_version: number };
 type SupplierOption = { id: string; name: string };
 type Product = { id: string; name: string; description: string | null; category: string; kind: CategoryKind; variants: Variant[] };
+type SelectedSku = Variant & { kind: CategoryKind };
 type Catalog = {
   categories: Category[];
   products: Product[];
@@ -28,7 +29,7 @@ function rpc<T>(name: string, token: string, input: object) {
 }
 
 export function Inventory({ token }: { token: string }) {
-  const [selectedSku, setSelectedSku] = useState<Variant | null>(null);
+  const [selectedSku, setSelectedSku] = useState<SelectedSku | null>(null);
   const [catalog, setCatalog] = useState<Catalog | null>(null);
   const [draftSearch, setDraftSearch] = useState('');
   const [search, setSearch] = useState('');
@@ -208,7 +209,7 @@ export function Inventory({ token }: { token: string }) {
                 <span>{product.category} · {labels[product.kind]}</span>
                 {product.variants.length > 0 && <ul className="variant-list">
                   {product.variants.map((variant) => <li key={variant.id}>
-                    <button type="button" className="secondary" onClick={() => setSelectedSku(variant)} aria-label={`Ver lotes de ${variant.code}`}>{variant.code}</button>
+                    <button type="button" className="secondary" onClick={() => setSelectedSku({ ...variant, kind: product.kind })} aria-label={`Ver lotes de ${variant.code}`}>{variant.code}</button>
                     <span>{[variant.color, variant.material, variant.unit].filter(Boolean).join(' · ')}</span>
                     {catalog.can_manage_suppliers && <>
                       <span>{variant.supplier_ids.length

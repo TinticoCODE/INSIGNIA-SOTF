@@ -3,15 +3,16 @@ import type { FormEvent } from 'react';
 import { AuthError, request } from './auth';
 
 type LotBalance = { id: string; code: string; state: keyof typeof states; quantity: string };
-type Movement = { id: string; lot: string; to_state: string | null; from_state: string | null; quantity: string; occurred_at: string };
-type Ledger = { balances: LotBalance[]; moves: Movement[]; has_more: boolean; can_open: boolean; can_issue: boolean };
-type MovementKind = 'opening' | 'issue';
+type Movement = { id: string; lot: string; event_key: 'opening' | 'issue' | 'consume'; to_state: string | null; from_state: string | null; quantity: string; occurred_at: string };
+type Ledger = { balances: LotBalance[]; moves: Movement[]; has_more: boolean; can_open: boolean; can_issue: boolean; can_consume: boolean };
+type MovementKind = 'opening' | 'issue' | 'consume';
 const states = { available: 'Disponible', reserved: 'Reservado', quarantine: 'Cuarentena' };
+const movementLabels = { opening: 'Entrada inicial', issue: 'Salida física', consume: 'Consumo de insumo' };
 const colombiaDate = new Intl.DateTimeFormat('es-CO', {
   dateStyle: 'short', timeStyle: 'short', timeZone: 'America/Bogota',
 });
 
-export function Stock({ token, sku, back }: { token: string; sku: { id: string; code: string }; back: () => void }) {
+export function Stock({ token, sku, back }: { token: string; sku: { id: string; code: string; kind: 'merchandise' | 'supply' }; back: () => void }) {
   const [ledger, setLedger] = useState<Ledger | null>(null);
   const [page, setPage] = useState(0);
   const [revision, setRevision] = useState(0);
@@ -54,7 +55,7 @@ export function Stock({ token, sku, back }: { token: string; sku: { id: string; 
       movement_kind: form,
       sku_id: sku.id,
       quantity_text: String(fields.get('quantity') ?? '').trim(),
-      lot_id: form === 'issue' ? fields.get('lot') : null,
+      lot_id: form === 'issue' || form === 'consume' ? fields.get('lot') : null,
       lot_code: form === 'opening' ? fields.get('code') : null,
       unit_cost_cop: form === 'opening' ? fields.get('cost') : null,
     };
@@ -66,7 +67,13 @@ export function Stock({ token, sku, back }: { token: string; sku: { id: string; 
     setBusy(true);
     setError('');
     try {
-      await request('/rest/v1/rpc/record_inventory_stock', { operation_key: operation.key, ...input }, token);
+      if (form === 'consume') {
+        await request('/rest/v1/rpc/consume_inventory_supply', {
+          operation_key: operation.key, sku_id: input.sku_id, lot_id: input.lot_id, quantity_text: input.quantity_text,
+        }, token);
+      } else {
+        await request('/rest/v1/rpc/record_inventory_stock', { operation_key: operation.key, ...input }, token);
+      }
       selectForm(null);
       setNotice('Movimiento confirmado.');
       setPage(0);
@@ -99,14 +106,15 @@ export function Stock({ token, sku, back }: { token: string; sku: { id: string; 
     {ledger ? <>
       <div className="catalog-actions">
         {ledger.can_open && <button className="primary" disabled={busy} onClick={() => selectForm('opening')}>Registrar entrada inicial</button>}
-        {ledger.can_issue && <button className="secondary" disabled={!available.length || busy} onClick={() => selectForm('issue')}>Registrar salida</button>}
+        {sku.kind === 'merchandise' && ledger.can_issue && <button className="secondary" disabled={!available.length || busy} onClick={() => selectForm('issue')}>Registrar salida</button>}
+        {sku.kind === 'supply' && ledger.can_consume && <button className="secondary" disabled={!available.length || busy} onClick={() => selectForm('consume')}>Registrar consumo</button>}
       </div>
       {form && <form className="catalog-form" onSubmit={save} key={form}>
-        <h2>{form === 'opening' ? 'Entrada inicial' : 'Salida física'}</h2>
+        <h2>{form === 'opening' ? 'Entrada inicial' : form === 'consume' ? 'Consumo de insumo' : 'Salida física'}</h2>
         {form === 'opening' ? <>
           <label>Código del lote<input name="code" maxLength={80} required /></label>
           <label>Costo por unidad (COP)<input name="cost" inputMode="numeric" pattern="0|[1-9][0-9]{0,15}" required /></label>
-        </> : <label>Lote disponible<select name="lot" defaultValue="" required>
+        </> : <label>{form === 'consume' ? 'Lote de insumo' : 'Lote disponible'}<select name="lot" defaultValue="" required>
           <option value="" disabled>Selecciona un lote</option>
           {available.map((lot) => <option key={lot.id} value={lot.id}>{lot.code} · {lot.quantity} disponibles</option>)}
         </select></label>}
@@ -123,7 +131,7 @@ export function Stock({ token, sku, back }: { token: string; sku: { id: string; 
       <h2>Movimientos</h2>
       {ledger.moves.length ? <ul className="product-list">
         {ledger.moves.map((movement) => <li key={movement.id}>
-          <div><strong>{movement.from_state ? 'Salida' : 'Entrada'}</strong><p>Lote {movement.lot} · {movement.quantity}</p></div>
+          <div><strong>{movementLabels[movement.event_key]}</strong><p>Lote {movement.lot} · {movement.quantity}</p></div>
           <time dateTime={movement.occurred_at}>{colombiaDate.format(new Date(movement.occurred_at))}</time>
         </li>)}
       </ul> : <p className="notice">Sin movimientos registrados.</p>}

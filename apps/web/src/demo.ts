@@ -12,7 +12,8 @@ type Draft = { id: string; number: string; version: number; commercial_state: 'd
 type DemoConversion = { id: string; currency: string; cop_per_unit: string; effective_at: string; source: string;
   foreign_amount: string; cop_amount: string };
 type Lot = { id: string; sku: string; code: string; balance: bigint };
-type Move = { id: string; sku: string; lot: string; quantity: string; from_state: 'available' | null; to_state: 'available' | null; occurred_at: string };
+type Move = { id: string; sku: string; lot: string; event_key: 'opening' | 'issue' | 'consume'; quantity: string;
+  from_state: 'available' | null; to_state: 'available' | null; occurred_at: string };
 
 export class DemoError extends Error {
   constructor(readonly status: number) {
@@ -182,7 +183,7 @@ export function demoRequest(path: string, input: Record<string, unknown>) {
       const balances = lots.filter((lot) => lot.sku === input.sku_id && lot.balance > 0n)
         .map((lot) => ({ id: lot.id, code: lot.code, quantity: lot.balance.toString(), state: 'available' }));
       const result = page(moves.filter((move) => move.sku === input.sku_id), input);
-      return { balances, moves: result.selected, has_more: result.has_more, can_open: true, can_issue: true };
+      return { balances, moves: result.selected, has_more: result.has_more, can_open: true, can_issue: true, can_consume: true };
     }
     case 'inventory_minimums': {
       const items = products.flatMap((product) => product.variants.map((sku) => {
@@ -211,9 +212,12 @@ export function demoRequest(path: string, input: Record<string, unknown>) {
         const sku = required(input.sku_id);
         const quantity = required(input.quantity_text);
         const opening = input.movement_kind === 'opening';
-        if (!products.some((product) => product.variants.some(({ id }) => id === sku))
+        const skuProduct = products.find((product) => product.variants.some(({ id }) => id === sku));
+        const isSupply = skuProduct ? findCategory(skuProduct.categoryId).kind === 'supply' : false;
+        if (!skuProduct
             || !/^[1-9][0-9]{0,11}$/.test(quantity)
-            || (!opening && input.movement_kind !== 'issue')) throw new DemoError(400);
+            || (!opening && input.movement_kind !== 'issue')
+            || (input.movement_kind === 'issue' && isSupply)) throw new DemoError(400);
         const amount = BigInt(quantity);
         let lot: Lot;
         if (opening) {
@@ -228,11 +232,28 @@ export function demoRequest(path: string, input: Record<string, unknown>) {
           existing.balance -= amount;
           lot = existing;
         }
-        const move: Move = { id: crypto.randomUUID(), sku, lot: lot.code, quantity,
+        const move: Move = { id: crypto.randomUUID(), sku, lot: lot.code, event_key: opening ? 'opening' : 'issue', quantity,
           from_state: opening ? null : 'available', to_state: opening ? 'available' : null,
           occurred_at: new Date().toISOString() };
         moves.unshift(move);
         return { id: move.id, lot_id: lot.id, quantity };
+      });
+    case 'consume_inventory_supply':
+      return record(command, input, () => {
+        const sku = required(input.sku_id);
+        const quantity = required(input.quantity_text);
+        const product = products.find((item) => item.variants.some((variant) => variant.id === sku));
+        if (!product || findCategory(product.categoryId).kind !== 'supply' || !/^[1-9][0-9]{0,11}$/.test(quantity)) {
+          throw new DemoError(400);
+        }
+        const lot = lots.find((item) => item.id === input.lot_id && item.sku === sku);
+        const amount = BigInt(quantity);
+        if (!lot || lot.balance < amount) throw new DemoError(400);
+        lot.balance -= amount;
+        const move: Move = { id: crypto.randomUUID(), sku, lot: lot.code, event_key: 'consume', quantity,
+          from_state: 'available', to_state: null, occurred_at: new Date().toISOString() };
+        moves.unshift(move);
+        return { id: move.id, lot_id: lot.id, quantity, remaining: lot.balance.toString() };
       });
     case 'purchase_offer_catalog': {
       const amount = BigInt(required(input.quantity_text));

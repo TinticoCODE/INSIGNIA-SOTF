@@ -148,8 +148,8 @@ async function grantCatalogRole(code, register = true) {
 const catalog = async (search = '', offset = 0) => (
   await authRequest({}, 'select public.inventory_catalog($1, $2) as catalog', [search, offset])
 )[0].catalog;
-const createCategory = async (operation, name) => (
-  await authRequest({}, "select public.create_inventory_category($1, $2, 'merchandise') as category", [operation, name])
+const createCategory = async (operation, name, kind = 'merchandise') => (
+  await authRequest({}, 'select public.create_inventory_category($1, $2, $3) as category', [operation, name, kind])
 )[0].category;
 const createProduct = async (operation, name, categoryId) => (
   await authRequest({}, 'select public.create_inventory_product($1, $2, $3) as product', [operation, name, categoryId])
@@ -295,6 +295,67 @@ const move = async (key, kind, sku, quantity, lot = null, code = null, cost = nu
 const minimums = async () => (await authRequest({}, 'select public.inventory_minimums() as result'))[0].result;
 const setMinimum = async (key, sku, minimum, version) => (await authRequest({},
   'select public.set_inventory_minimum($1, $2, $3, $4) as result', [key, sku, minimum, version]))[0].result;
+
+test('consume insumos por lote con permiso, idempotencia y sin tocar mercancía', () => fixture(async () => {
+  await grantCatalogRole('inventory');
+  const category = await createCategory('00000000-0000-4000-8000-0000000000f6', 'Empaques sintéticos', 'supply');
+  const product = await createProduct('00000000-0000-4000-8000-0000000000f7', 'Caja para envío', category.id);
+  const sku = (await authRequest({},
+    "select public.create_inventory_sku('00000000-0000-4000-8000-0000000000f8', $1, 'CAJA-ENVIO', 'unidad') as sku",
+    [product.id],
+  ))[0].sku;
+  const { rows: [{ lot_id: lotId }] } = await db.query(`
+    insert into inv.lot (sku_id, code, source_kind, initial_qty, unit_cost)
+    values ($1, 'LOTE-CAJA-SINTETICO', 'opening', 10, 2000) returning id as lot_id
+  `, [sku.id]);
+  await db.query("insert into inv.lot_balance (lot_id, state, quantity) values ($1, 'available', 10)", [lotId]);
+  const consume = async (key, targetSku, targetLot, qty) => (await authRequest({},
+    'select public.consume_inventory_supply($1, $2, $3, $4) as result', [key, targetSku, targetLot, qty]))[0].result;
+  const key = '00000000-0000-4000-8000-0000000000f9';
+  const result = await consume(key, sku.id, lotId, '2');
+  assert.equal(result.lot_id, lotId);
+  assert.equal(result.quantity, '2');
+  assert.equal(result.remaining, 8);
+  assert.match(result.id, /^[0-9a-f-]{36}$/);
+  assert.deepEqual(await consume(key, sku.id, lotId, '2'), result);
+  const ledger = await stock(sku.id);
+  assert.equal(ledger.can_consume, true);
+  assert.deepEqual(ledger.balances.map(({ quantity }) => quantity), ['8']);
+  assert.deepEqual(ledger.moves.map(({ event_key }) => event_key), ['consume']);
+  assert.equal(Object.hasOwn(ledger.moves[0], 'unit_cost'), false);
+  await db.exec('savepoint consume_exceeds_balance');
+  await assert.rejects(consume('00000000-0000-4000-8000-0000000000ef', sku.id, lotId, '9'), { code: '23514' });
+  await db.exec('rollback to savepoint consume_exceeds_balance');
+  assert.deepEqual((await stock(sku.id)).balances.map(({ quantity }) => quantity), ['8']);
+  await db.exec('savepoint issue_supply');
+  await assert.rejects(move('00000000-0000-4000-8000-0000000000fe', 'issue', sku.id, '1', lotId), { code: '23514' });
+  await db.exec('rollback to savepoint issue_supply');
+  assert.deepEqual((await stock(sku.id)).balances.map(({ quantity }) => quantity), ['8']);
+
+  const goodsCategory = await createCategory('00000000-0000-4000-8000-0000000000fa', 'Mercancía sintética');
+  const goods = await createProduct('00000000-0000-4000-8000-0000000000fb', 'Termo sintético', goodsCategory.id);
+  const merchandise = (await authRequest({},
+    "select public.create_inventory_sku('00000000-0000-4000-8000-0000000000fc', $1, 'TERMO-SINTETICO', 'unidad') as sku",
+    [goods.id],
+  ))[0].sku;
+  const { rows: [{ lot_id: merchandiseLotId }] } = await db.query(`
+    insert into inv.lot (sku_id, code, source_kind, initial_qty, unit_cost)
+    values ($1, 'LOTE-TERMO-SINTETICO', 'opening', 7, 30000) returning id as lot_id
+  `, [merchandise.id]);
+  await db.query("insert into inv.lot_balance (lot_id, state, quantity) values ($1, 'available', 7)", [merchandiseLotId]);
+  await db.exec('savepoint consume_merchandise');
+  await assert.rejects(consume('00000000-0000-4000-8000-0000000000fd', merchandise.id, merchandiseLotId, '1'), { code: '22023' });
+  await db.exec('rollback to savepoint consume_merchandise');
+  assert.deepEqual((await stock(merchandise.id)).balances.map(({ quantity }) => quantity), ['7']);
+
+  await db.exec('delete from sec.user_role; delete from sec.session;');
+  await grantCatalogRole('sales');
+  assert.equal((await stock(sku.id)).can_consume, false);
+  await db.exec('savepoint consume_denied');
+  await assert.rejects(consume('00000000-0000-4000-8000-0000000000ff', sku.id, lotId, '1'), { code: '42501' });
+  await db.exec('rollback to savepoint consume_denied');
+  assert.deepEqual((await stock(sku.id)).balances.map(({ quantity }) => quantity), ['8']);
+}, true));
 
 test('apertura, salida idempotente y kardex concilian sin proyectar costos', () => fixture(async () => {
   const sku = await stockFixture('owner');
