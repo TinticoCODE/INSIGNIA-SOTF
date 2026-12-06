@@ -42,7 +42,7 @@ async function fixture(run) {
   }
 }
 
-async function start(overrides = {}) {
+async function authRequest(overrides = {}, statement = 'select * from public.start_erp_session()') {
   const claims = {
     sub: subject, session_id: provider, role: 'authenticated', aal: 'aal2', is_anonymous: false,
     ...overrides,
@@ -50,11 +50,14 @@ async function start(overrides = {}) {
   await db.query("select set_config('request.jwt.claims', $1, true)", [JSON.stringify(claims)]);
   await db.exec('set local role authenticated');
   try {
-    return (await db.query('select * from public.start_erp_session()')).rows;
+    return (await db.query(statement)).rows;
   } finally {
     await db.exec('reset role');
   }
 }
+
+const start = (overrides) => authRequest(overrides);
+const status = (overrides) => authRequest(overrides, 'select * from public.erp_session_status()');
 
 test('obtiene el inicio original de Auth y devuelve solo los plazos empresariales', () => fixture(async () => {
   const [result] = await start({ iat: 2_000_000_000 });
@@ -102,4 +105,29 @@ test('solo authenticated puede ejecutar el RPC y carece de acceso directo a la s
       has_table_privilege('authenticated', 'auth.sessions', 'select') as session_table
   `);
   assert.deepEqual(rights, { anon: false, service: false, authenticated: true, session_table: false });
+}));
+
+test('consultar el estado no crea una sesión ni renueva la actividad', () => fixture(async () => {
+  assert.deepEqual(await status(), []);
+  const original = await start();
+  await db.exec("update sec.session set last_activity_at = last_activity_at - interval '1 minute'");
+  const before = (await db.query('select last_activity_at from sec.session')).rows;
+  const result = await status();
+  assert.equal(result.length, 1);
+  assert.ok(result[0].expires_at < original[0].expires_at);
+  assert.deepEqual((await db.query('select last_activity_at from sec.session')).rows, before);
+}));
+
+test('el endpoint de estado deniega un JWT cuando Auth retira su sesión', () => fixture(async () => {
+  assert.equal((await start()).length, 1);
+  assert.equal((await status()).length, 1);
+  await db.exec('delete from auth.sessions');
+  assert.deepEqual(await status(), []);
+}));
+
+test('el endpoint de estado también aplica revocación empresarial y AAL2', () => fixture(async () => {
+  await start();
+  assert.deepEqual(await status({ aal: 'aal1' }), []);
+  await db.exec('update sec.session set revoked_at = now()');
+  assert.deepEqual(await status(), []);
 }));

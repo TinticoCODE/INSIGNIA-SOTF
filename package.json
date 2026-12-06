@@ -10,10 +10,21 @@
     "verify:trace": "node ops/scripts/trace.mjs",
     "verify:licenses": "node ops/scripts/licenses.mjs",
     "test:unit": "cd tests/unit && node --test --test-reporter=spec",
-    "ci:local": "npm run verify:trace && npm run verify:licenses && npm run test:db",
-    "test:db": "node supabase/tests/session.test.mjs && node supabase/tests/operations.test.mjs && node supabase/tests/permissions.test.mjs && node supabase/tests/session-lifecycle.test.mjs && node supabase/tests/permission-revocation.test.mjs && node supabase/tests/session-registration.test.mjs && node supabase/tests/auth-bridge.test.mjs"
+    "ci:local": "npm run verify:trace && npm run verify:licenses && npm run typecheck && npm run build && npm run test:db",
+    "test:db": "node supabase/tests/session.test.mjs && node supabase/tests/operations.test.mjs && node supabase/tests/permissions.test.mjs && node supabase/tests/session-lifecycle.test.mjs && node supabase/tests/permission-revocation.test.mjs && node supabase/tests/session-registration.test.mjs && node supabase/tests/auth-bridge.test.mjs",
+    "dev:web": "vite apps/web --config apps/web/vite.config.ts",
+    "typecheck": "tsc -p apps/web/tsconfig.json",
+    "build": "vite build apps/web --config apps/web/vite.config.ts"
   },
   "devDependencies": {
-    "@electric-sql/pglite": "0.4.3"
+    "@electric-sql/pglite": "0.4.3",
+    "@types/react": "19.2.18",
+    "@types/react-dom": "19.2.4",
+    "typescript": "5.9.3",
+    "vite": "7.3.6"
+  },
+  "dependencies": {
+    "react": "19.2.8",
+    "react-dom": "19.2.8"
   }
 }

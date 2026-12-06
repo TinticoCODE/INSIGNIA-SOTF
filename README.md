@@ -12,3 +12,13 @@ npm run ci:local
 `ci:local` verifica hashes, requisitos, dependencias y el inventario npm, y ejecuta las pruebas de sesión, operaciones, auditoría y permisos en PostgreSQL embebido. Consulta el [alcance de P01](docs/evidence/P01-sesion.md). Los scripts de lint, tipos, build, integración, E2E y accesibilidad se incorporarán con sus componentes.
 
 Los artefactos de trazabilidad se regeneran con `node ops/scripts/trace.mjs --generate`. El maestro debe coincidir con la copia aprobada. Para revisar la configuración futura, usar los valores ilustrativos de `.env.example`.
+
+## Abrir la web en el preflight local
+
+Con Supabase en ejecución en la red local validada, desde la terminal que accede a Docker:
+
+```sh
+bash ops/scripts/start-web-preflight.sh --crear-cuenta
+```
+
+El comando verifica el destino, aplica las migraciones pendientes, prepara una cuenta sintética opcional y abre el servidor en `http://127.0.0.1:5173`. Para usar una cuenta que ya existe, omitir `--crear-cuenta`. La contraseña de prueba se ingresa sin eco en la terminal. El navegador solo recibe la clave publicable y mantiene la sesión en memoria. Esta configuración usa el proxy local de Vite.

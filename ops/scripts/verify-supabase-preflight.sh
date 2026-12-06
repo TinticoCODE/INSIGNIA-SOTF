@@ -56,16 +56,20 @@ env -u SUPABASE_STACK CI=1 "$cli" migration up --workdir "$preflight_dir"
 docker exec -i "$container" psql -X -v ON_ERROR_STOP=1 -U postgres -d postgres <<'SQL'
 do $$
 begin
-  if to_regprocedure('public.start_erp_session()') is null then
+  if to_regprocedure('public.start_erp_session()') is null
+      or to_regprocedure('public.erp_session_status()') is null then
     raise exception 'falta la conexión con Supabase Auth';
   end if;
   if not has_function_privilege('authenticated', 'public.start_erp_session()', 'execute')
-      or has_function_privilege('anon', 'public.start_erp_session()', 'execute') then
+      or has_function_privilege('anon', 'public.start_erp_session()', 'execute')
+      or not has_function_privilege('authenticated', 'public.erp_session_status()', 'execute')
+      or has_function_privilege('anon', 'public.erp_session_status()', 'execute') then
     raise exception 'permisos inesperados para start_erp_session';
   end if;
 end;
 $$;
 select current_setting('server_version') as postgres_version,
        to_regprocedure('public.start_erp_session()') as auth_rpc,
+       to_regprocedure('public.erp_session_status()') as status_rpc,
        (select count(*) from supabase_migrations.schema_migrations) as recorded_migrations;
 SQL
