@@ -11,7 +11,7 @@
     "verify:licenses": "node ops/scripts/licenses.mjs",
     "test:unit": "cd tests/unit && node --test --test-reporter=spec",
     "ci:local": "npm run verify:trace && npm run verify:licenses && npm run test:db",
-    "test:db": "node supabase/tests/session.test.mjs && node supabase/tests/operations.test.mjs && node supabase/tests/permissions.test.mjs"
+    "test:db": "node supabase/tests/session.test.mjs && node supabase/tests/operations.test.mjs && node supabase/tests/permissions.test.mjs && node supabase/tests/session-lifecycle.test.mjs"
   },
   "devDependencies": {
     "@electric-sql/pglite": "0.4.3"

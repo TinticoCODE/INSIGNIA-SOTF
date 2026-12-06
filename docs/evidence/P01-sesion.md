@@ -7,3 +7,9 @@ Se ejecutaron nueve casos sintéticos con `npm run test:db` en PostgreSQL embebi
 Se seleccionó PGlite 0.4.3 desde la caché npm como dependencia de desarrollo fijada, sin scripts de instalación ni dependencias transitivas. El manifiesto instalado declara Apache-2.0 y PostgreSQL embebido conserva su licencia. El SBOM del árbol npm está en [sbom-local.cdx.json](sbom-local.cdx.json). El motor corre en memoria durante las pruebas y se cierra al terminar. [Licencias de PGlite](https://github.com/electric-sql/electric-pglite#licensing).
 
 Docker sigue denegando acceso y el registro npm no resolvió DNS en esta sesión. La prueba de infraestructura Supabase, M00 del entorno objetivo y las puertas de producción siguen pendientes.
+
+## Ciclo de sesión propio
+
+La migración siguiente añade tres funciones privadas para registrar actividad real, listar sesiones propias y revocar una selección por identificador del ERP. La renovación conserva el máximo absoluto. El listado omite identificadores del proveedor. Cada revocación confirmada registra un evento en la misma transacción. La integración de servidor deberá verificar las credenciales y distinguir interacciones de refrescos automáticos antes de llamar al registro de actividad.
+
+Seis casos nuevos de BD para RF-302 / CA-SEG-034 / CP-RF-302, RF-303 / CA-SEG-035 / CP-RF-303 y RF-304 / CA-SEG-036 / CP-RF-304, con RN-SEG-04 y UI-SEG-06. Verifican los límites existentes, aislamiento por usuario, revocación selectiva y múltiple, evento único y reversión si falla la auditoría. Quedan pendientes la conexión con Supabase Auth, la revocación delegada, la configuración de inactividad, la interfaz y la recuperación del borrador. Los criterios se mantienen pendientes de verificación integral.
