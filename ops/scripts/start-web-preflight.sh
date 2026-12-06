@@ -21,9 +21,22 @@ key=$(
 )
 cd "$repo_dir"
 if [[ "${1:-}" == '--crear-cuenta' ]]; then
-  read -r -p 'Correo de prueba (insignia-<nombre>@example.com): ' fixture_email
-  read -rs -p 'Contraseña de prueba (mínimo 12 caracteres): ' fixture_password
-  echo
+  while true; do
+    read -r -p 'Correo sintético [insignia-prueba@example.com]: ' fixture_email
+    fixture_email=${fixture_email:-insignia-prueba@example.com}
+    if [[ "$fixture_email" =~ ^insignia-[a-z0-9-]+@example[.]com$ ]]; then
+      break
+    fi
+    echo 'Usa un correo sintético como insignia-prueba@example.com.'
+  done
+  while true; do
+    read -rs -p 'Contraseña de prueba (mínimo 12 caracteres): ' fixture_password
+    echo
+    if (( ${#fixture_password} >= 12 )); then
+      break
+    fi
+    echo 'La contraseña debe tener al menos 12 caracteres.'
+  done
   printf '%s\n%s\n' "$fixture_email" "$fixture_password" |
     node ops/scripts/test-supabase-auth-preflight.mjs --prepare-web
   unset fixture_password
