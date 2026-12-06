@@ -414,6 +414,12 @@ const makeDraft = async (key, lines) => (await authRequest({},
   'select public.create_purchase_draft($1, $2) as draft', [key, JSON.stringify(lines)],
 ))[0].draft;
 const drafts = async () => (await authRequest({}, 'select public.purchase_draft_list() as draft_list'))[0].draft_list;
+const linkDraftFx = async (key, draft, version, rateId) => (await authRequest({},
+  'select public.set_purchase_draft_fx($1, $2, $3, $4) as result', [key, draft.id, version, rateId],
+))[0].result;
+const updateDraftTerms = async (key, draft, version, incoterm, incotermVersion, place = null, expectedAt = null) =>
+  (await authRequest({}, 'select public.update_purchase_draft_terms($1, $2, $3, $4, $5, $6, $7) as result',
+    [key, draft.id, version, incoterm, incotermVersion, place, expectedAt]))[0].result;
 const cancelDraft = async (key, draft, version = 1) => (await authRequest({},
   'select public.cancel_purchase_draft($1, $2, $3) as result', [key, draft.id, version],
 ))[0].result;
@@ -448,6 +454,8 @@ test('borrador rechaza mezclar proveedores y el rol Inventario no recibe el subt
   await db.exec('delete from sec.user_role; delete from sec.session;');
   await grantCatalogRole('inventory');
   assert.equal((await drafts()).can_create, false);
+  assert.equal((await drafts()).can_set_rate, false);
+  assert.deepEqual((await drafts()).fx_rates, []);
   assert.equal((await drafts()).drafts[0].estimate, null);
 }, true));
 
@@ -500,4 +508,155 @@ test('solo Propietario puede cancelar; Inventario consulta el historial sin ver 
   await assert.rejects(cancelDraft('00000000-0000-4000-8000-000000000087', draft), { code: '42501' });
   await db.exec('rollback to savepoint cancellation_denied');
   assert.equal((await drafts()).drafts[0].commercial_state, 'draft');
+}, true));
+
+const fxYesterday = new Date(Date.now() - 2 * 86_400_000).toISOString();
+const fxPreviousDay = new Date(Date.now() - 86_400_000).toISOString();
+const fxTomorrow = new Date(Date.now() + 86_400_000).toISOString();
+const recordFx = async (key, code, amount, rate, effectiveAt = fxYesterday, source = 'Fuente de prueba') =>
+  (await authRequest({}, 'select public.record_fx_conversion($1, $2, $3, $4, $5, $6) as conversion',
+    [key, code, amount, rate, effectiveAt, source]))[0].conversion;
+const fxHistory = async () => (await authRequest({},
+  "select public.fx_conversion_history(null, 0) as history"))[0].history;
+
+test('conversiones conservan moneda, fuente, tasa y resultado exactos al cambiar la tasa después', () => fixture(async () => {
+  await grantCatalogRole('accounting');
+  const firstKey = '00000000-0000-4000-8000-000000000091';
+  const first = await recordFx(firstKey, 'USD', '100', '4000');
+  assert.equal(first.cop_amount, '400000');
+  assert.deepEqual(await recordFx(firstKey, 'USD', '100', '4000'), first);
+  const second = await recordFx('00000000-0000-4000-8000-000000000092', 'USD', '100', '4200',
+    fxPreviousDay, 'Fuente posterior');
+  assert.equal(second.cop_amount, '420000');
+  const history = await fxHistory();
+  assert.equal(history.can_record, true);
+  assert.equal(history.conversions.length, 2);
+  assert.deepEqual(history.conversions.map(({ cop_per_unit, cop_amount }) => [cop_per_unit, cop_amount]),
+    [['4200', '420000'], ['4000', '400000']]);
+  const { rows: [rate] } = await db.query('select cop_per_unit::text, source from core.fx_rate where operation_id = (select id from core.operation where kind = \'record_fx_conversion\' and idempotency_key = $1)', [firstKey]);
+  assert.deepEqual(rate, { cop_per_unit: '4000.0000000000', source: 'Fuente de prueba' });
+  const { rows: [{ action, entity_kind }] } = await db.query("select action, entity_kind from sec.audit_event where action = 'record_fx_conversion'");
+  assert.deepEqual([action, entity_kind], ['record_fx_conversion', 'core.fx_rate']);
+}, true));
+
+test('tasas inválidas y fuentes sin referencia no se guardan; COP solo usa tasa uno', () => fixture(async () => {
+  await grantCatalogRole('accounting');
+  const invalidInputs = [
+    ['USD', '-1', '4000', fxYesterday, 'Fuente válida'],
+    ['USD', '100', '0', fxYesterday, 'Fuente válida'],
+    ['USD', '100', '4000', fxTomorrow, 'Fuente válida'],
+    ['USD', '100', '4000', fxYesterday, ''],
+    ['EUR', '100', '4000', fxYesterday, 'Fuente válida'],
+    ['COP', '100', '2', fxYesterday, 'Fuente válida'],
+  ];
+  for (let index = 0; index < invalidInputs.length; index++) {
+    await db.exec('savepoint fx_invalid');
+    await assert.rejects(recordFx(
+      '00000000-0000-4000-8000-00000000009' + (3 + index), ...invalidInputs[index],
+    ), { code: '22023' });
+    await db.exec('rollback to savepoint fx_invalid');
+  }
+  const cop = await recordFx('00000000-0000-4000-8000-000000000099', 'COP', '100', '1',
+    fxYesterday, 'Moneda base COP');
+  assert.equal(cop.cop_amount, '100');
+  assert.equal((await fxHistory()).conversions.length, 1);
+}, true));
+
+test('solo Propietario y Contabilidad consultan o registran conversiones', () => fixture(async () => {
+  await grantCatalogRole('owner');
+  assert.equal((await fxHistory()).can_record, true);
+  await db.exec('delete from sec.user_role; delete from sec.session;');
+  await grantCatalogRole('inventory');
+  await db.exec('savepoint fx_read_denied');
+  await assert.rejects(fxHistory(), { code: '42501' });
+  await db.exec('rollback to savepoint fx_read_denied');
+  await db.exec('savepoint fx_write_denied');
+  await assert.rejects(recordFx('00000000-0000-4000-8000-00000000009a', 'USD', '100', '4000'), { code: '42501' });
+  await db.exec('rollback to savepoint fx_write_denied');
+  assert.equal((await db.query('select count(*)::integer as total from core.fx_rate')).rows[0].total, 0);
+}, true));
+
+test('la tasa histórica se fija al borrador y solo cambia su estimado COP', () => fixture(async () => {
+  const fixtureIds = await offerFixture('USD');
+  const offer = await saveOffer(offerKey, fixtureIds, [{ minimum: '10', price: '2.35' }]);
+  const draft = await makeDraft(draftKey, [{ offer_id: offer.id, quantity: '50' }]);
+  const rate = await recordFx('00000000-0000-4000-8000-0000000000a1', 'USD', '100', '4000');
+  assert.equal((await drafts()).drafts[0].cop_estimate, null);
+  const { rows: [beforeLink] } = await db.query('select commercial_state, version, financial_state, logistic_state from buy.purchase_order where id = $1', [draft.id]);
+  assert.deepEqual(beforeLink, { commercial_state: 'draft', version: 1, financial_state: 'uncommitted', logistic_state: 'not_received' });
+  const operationKey = '00000000-0000-4000-8000-0000000000a2';
+  const linked = await linkDraftFx(operationKey, draft, 1, rate.id);
+  assert.equal(linked.version, 2);
+  assert.deepEqual(await linkDraftFx(operationKey, draft, 1, rate.id), linked);
+  const listed = (await drafts()).drafts[0];
+  assert.equal(listed.estimate, '117.5');
+  assert.equal(listed.cop_estimate, '470000');
+  assert.equal(listed.fx_rate_id, rate.id);
+  assert.equal(listed.cop_per_unit, '4000');
+  assert.deepEqual((await stock(fixtureIds.sku)).balances, []);
+  const { rows: [event] } = await db.query(`select action, before_redacted->>'fx_rate_id' as before_rate,
+    after_redacted->>'fx_rate_id' as after_rate from sec.audit_event where action = 'set_purchase_draft_fx'`);
+  assert.deepEqual(event, { action: 'set_purchase_draft_fx', before_rate: null, after_rate: rate.id });
+  await db.exec('savepoint stale_fx');
+  await assert.rejects(linkDraftFx('00000000-0000-4000-8000-0000000000a3', draft, 1, rate.id), { code: '40001' });
+  await db.exec('rollback to savepoint stale_fx');
+}, true));
+
+test('rechaza una tasa de otra moneda y Contabilidad no puede fijarla al borrador', () => fixture(async () => {
+  const fixtureIds = await offerFixture('USD');
+  const offer = await saveOffer(offerKey, fixtureIds, [{ minimum: '10', price: '2.35' }]);
+  const draft = await makeDraft(draftKey, [{ offer_id: offer.id, quantity: '10' }]);
+  const copRate = await recordFx('00000000-0000-4000-8000-0000000000a4', 'COP', '100', '1');
+  await db.exec('savepoint mismatch_fx');
+  await assert.rejects(linkDraftFx('00000000-0000-4000-8000-0000000000a5', draft, 1, copRate.id), { code: '22023' });
+  await db.exec('rollback to savepoint mismatch_fx');
+  await db.exec('delete from sec.user_role; delete from sec.session;');
+  await grantCatalogRole('accounting');
+  assert.equal((await fxHistory()).can_record, true);
+  await db.exec('savepoint accounting_cannot_link');
+  await assert.rejects(linkDraftFx('00000000-0000-4000-8000-0000000000a6', draft, 1, null), { code: '42501' });
+  await db.exec('rollback to savepoint accounting_cannot_link');
+  assert.equal((await drafts()).drafts[0].fx_rate_id, null);
+}, true));
+
+test('DAP sin lugar queda marcado incompleto y conserva sus cambios auditados', () => fixture(async () => {
+  const fixtureIds = await offerFixture();
+  const offer = await saveOffer(offerKey, fixtureIds, [{ minimum: '10', price: '1200' }]);
+  const draft = await makeDraft(draftKey, [{ offer_id: offer.id, quantity: '10' }]);
+  const firstKey = '00000000-0000-4000-8000-0000000000b1';
+  const first = await updateDraftTerms(firstKey, draft, 1, 'DAP', '2020');
+  assert.equal(first.incomplete, true);
+  assert.equal(first.version, 2);
+  assert.deepEqual(await updateDraftTerms(firstKey, draft, 1, 'DAP', '2020'), first);
+  assert.equal((await drafts()).drafts[0].named_place, null);
+  const second = await updateDraftTerms('00000000-0000-4000-8000-0000000000b2', draft, 2,
+    'DAP', '2020', 'Bogotá, Colombia');
+  assert.equal(second.incomplete, false);
+  const listed = (await drafts()).drafts[0];
+  assert.equal(listed.named_place, 'Bogotá, Colombia');
+  assert.equal(listed.incoterm, 'DAP');
+  assert.deepEqual((await stock(fixtureIds.sku)).balances, []);
+  const { rows: [{ total }] } = await db.query("select count(*)::integer as total from sec.audit_event where action = 'update_purchase_draft_terms' and entity_id = $1", [draft.id]);
+  assert.equal(total, 2);
+  await db.exec('savepoint stale_terms');
+  await assert.rejects(updateDraftTerms('00000000-0000-4000-8000-0000000000b3', draft, 1, 'DAP', '2020'), { code: '40001' });
+  await db.exec('rollback to savepoint stale_terms');
+}, true));
+
+test('Incoterm sin versión, código no habilitado y rol sin permiso no modifican el borrador', () => fixture(async () => {
+  const fixtureIds = await offerFixture();
+  const offer = await saveOffer(offerKey, fixtureIds, [{ minimum: '10', price: '1200' }]);
+  const draft = await makeDraft(draftKey, [{ offer_id: offer.id, quantity: '10' }]);
+  for (const [code, version, place] of [['DAP', null, null], ['CIF', '2020', null]]) {
+    await db.exec('savepoint invalid_terms');
+    await assert.rejects(updateDraftTerms(crypto.randomUUID(), draft, 1, code, version, place), { code: '22023' });
+    await db.exec('rollback to savepoint invalid_terms');
+  }
+  await db.exec('delete from sec.user_role; delete from sec.session;');
+  await grantCatalogRole('accounting');
+  assert.equal((await drafts()).can_edit_terms, false);
+  await db.exec('savepoint terms_denied');
+  await assert.rejects(updateDraftTerms('00000000-0000-4000-8000-0000000000b4', draft, 1, 'DAP', '2020'), { code: '42501' });
+  await db.exec('rollback to savepoint terms_denied');
+  assert.equal((await drafts()).drafts[0].incoterm, null);
 }, true));

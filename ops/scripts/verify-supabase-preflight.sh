@@ -96,6 +96,19 @@ begin
       or has_function_privilege('anon', 'public.cancel_purchase_draft(uuid,uuid,integer)', 'execute') then
     raise exception 'falta cancelar borrador o sus permisos no coinciden';
   end if;
+  if to_regprocedure('public.fx_conversion_history(text,integer)') is null
+      or to_regprocedure('public.record_fx_conversion(uuid,text,text,text,timestamptz,text)') is null
+      or has_function_privilege('anon', 'public.record_fx_conversion(uuid,text,text,text,timestamptz,text)', 'execute') then
+    raise exception 'falta el registro de tasas históricas o sus permisos no coinciden';
+  end if;
+  if to_regprocedure('public.set_purchase_draft_fx(uuid,uuid,integer,uuid)') is null
+      or has_function_privilege('anon', 'public.set_purchase_draft_fx(uuid,uuid,integer,uuid)', 'execute') then
+    raise exception 'falta asociar la tasa al borrador o sus permisos no coinciden';
+  end if;
+  if to_regprocedure('public.update_purchase_draft_terms(uuid,uuid,integer,text,text,text,timestamptz)') is null
+      or has_function_privilege('anon', 'public.update_purchase_draft_terms(uuid,uuid,integer,text,text,text,timestamptz)', 'execute') then
+    raise exception 'faltan los datos de entrega del borrador o sus permisos no coinciden';
+  end if;
 end;
 $$;
 insert into sec.local_password_account (user_id)

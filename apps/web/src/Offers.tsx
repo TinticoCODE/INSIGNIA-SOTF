@@ -3,6 +3,7 @@ import type { FormEvent } from 'react';
 import { AuthError, request } from './auth';
 import { PurchaseDrafts } from './PurchaseDrafts';
 import type { DraftLine } from './PurchaseDrafts';
+import { FxConversions } from './FxConversions';
 
 const labels = {
   eligible: 'Vigente', unverified: 'Vigencia sin confirmar', expired: 'Vencida',
@@ -98,6 +99,7 @@ export function Offers({ token }: { token: string }) {
       {catalog?.can_create && !editing && <button className="primary" disabled={!catalog.suppliers.length || !catalog.skus.length}
         onClick={() => { setNotice(''); setEditing(true); }}>Nueva oferta</button>}
     </div>
+    {catalog?.show_cost && <FxConversions token={token} />}
     {error && <p className="error" role="alert">{error}</p>}
     {notice && <p className="healthy" role="status">{notice}</p>}
     {catalog?.can_create && (!catalog.suppliers.length || !catalog.skus.length) &&

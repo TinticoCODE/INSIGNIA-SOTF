@@ -7,7 +7,10 @@ type Person = { id: string; name: string; party_type: string; country_code: stri
 type DemoOffer = { id: string; supplierId: string; skuId: string; quotedAt: string; expiry: string | null;
   minimum: string; available: string | null; leadDays: number | null; tiers: { minimum: string; price: string }[] };
 type Draft = { id: string; number: string; version: number; commercial_state: 'draft' | 'cancelled'; supplier: string; currency: string; estimate: string;
-  lines: { sku: string; quantity: string }[] };
+  fx_rate_id: string | null; incoterm: string | null; incoterm_version: string | null; named_place: string | null;
+  expected_at: string | null; lines: { sku: string; quantity: string }[] };
+type DemoConversion = { id: string; currency: string; cop_per_unit: string; effective_at: string; source: string;
+  foreign_amount: string; cop_amount: string };
 type Lot = { id: string; sku: string; code: string; balance: bigint };
 type Move = { id: string; sku: string; lot: string; quantity: string; from_state: 'available' | null; to_state: 'available' | null; occurred_at: string };
 
@@ -33,6 +36,7 @@ const directories: Record<Directory, Person[]> = {
 };
 const offers: DemoOffer[] = [];
 const drafts: Draft[] = [];
+const conversions: DemoConversion[] = [];
 const lots: Lot[] = [];
 const moves: Move[] = [];
 const operations = new Map<string, { fingerprint: string; result: object }>();
@@ -57,6 +61,18 @@ function required(value: unknown) {
 
 function optional(value: unknown) {
   return typeof value === 'string' ? value.trim() || null : null;
+}
+
+function scaledDecimal(text: string, places: number) {
+  const [whole, fraction = ''] = text.split('.');
+  return BigInt(whole + fraction.padEnd(places, '0'));
+}
+
+function formatScaled(value: bigint, places: number) {
+  const base = 10n ** BigInt(places);
+  const whole = (value / base).toString();
+  const fraction = (value % base).toString().padStart(places, '0').replace(/0+$/, '');
+  return fraction ? whole + '.' + fraction : whole;
 }
 
 function findCategory(id: unknown) {
@@ -188,8 +204,75 @@ export function demoRequest(path: string, input: Record<string, unknown>) {
     }
     case 'purchase_draft_list': {
       const result = page(drafts, input);
-      return { drafts: result.selected, has_more: result.has_more, can_create: true, can_cancel: true };
+      return {
+        drafts: result.selected.map((draft) => {
+          const rate = draft.fx_rate_id ? conversions.find(({ id }) => id === draft.fx_rate_id) : undefined;
+          const copPerUnit = rate?.cop_per_unit ?? (draft.currency === 'COP' ? '1' : null);
+          return { ...draft, cop_per_unit: copPerUnit,
+            cop_estimate: copPerUnit ? formatScaled(scaledDecimal(draft.estimate, 8) * scaledDecimal(copPerUnit, 10), 18) : null };
+        }),
+        has_more: result.has_more, can_create: true, can_cancel: true, can_set_rate: true, can_edit_terms: true,
+        fx_rates: conversions.map(({ id, currency, cop_per_unit, effective_at, source }) =>
+          ({ id, currency, cop_per_unit, effective_at, source })),
+      };
     }
+    case 'fx_conversion_history': {
+      const result = page(conversions, input);
+      return { conversions: result.selected, has_more: result.has_more, can_record: true };
+    }
+    case 'record_fx_conversion':
+      return record(command, input, () => {
+        const currency = required(input.currency_code);
+        const amount = required(input.foreign_amount_text);
+        const rawRate = required(input.cop_per_unit_text);
+        const rate = rawRate;
+        const effectiveAt = required(input.effective_at);
+        const source = required(input.source);
+        if (!['COP', 'USD', 'CNY'].includes(currency)
+          || !/^(0|[1-9][0-9]{0,15})([.][0-9]{1,8})?$/.test(amount)
+          || !/^(0|[1-9][0-9]{0,13})([.][0-9]{1,10})?$/.test(rate)
+          || !Number.isFinite(Date.parse(effectiveAt)) || Date.parse(effectiveAt) > Date.now()
+          || BigInt(rate.replace('.', '')) <= 0n || BigInt(amount.replace('.', '')) <= 0n
+          || (currency === 'COP' && rate !== '1') || source.length < 3 || source.length > 240) throw new DemoError(400);
+        const id = crypto.randomUUID();
+        const fxRate = scaledDecimal(rate, 10);
+        const foreignAmount = scaledDecimal(amount, 8);
+        const result = { id, currency, cop_per_unit: formatScaled(fxRate, 10), effective_at: effectiveAt,
+          source, foreign_amount: formatScaled(foreignAmount, 8), cop_amount: formatScaled(fxRate * foreignAmount, 18) };
+        conversions.unshift(result);
+        return result;
+      });
+    case 'set_purchase_draft_fx':
+      return record(command, input, () => {
+        const draft = drafts.find(({ id }) => id === input.purchase_id);
+        const rate = conversions.find(({ id }) => id === input.selected_fx_rate_id);
+        if (!draft || draft.commercial_state !== 'draft' || draft.version !== input.expected_version
+          || !rate || rate.currency !== draft.currency) throw new DemoError(400);
+        draft.fx_rate_id = rate.id;
+        draft.version++;
+        return { id: draft.id, number: draft.number, fx_rate_id: rate.id, version: draft.version };
+      });
+    case 'update_purchase_draft_terms':
+      return record(command, input, () => {
+        const draft = drafts.find(({ id }) => id === input.purchase_id);
+        const code = optional(input.incoterm_code)?.toUpperCase() ?? null;
+        const version = optional(input.incoterm_version);
+        const place = optional(input.named_place);
+        const expectedAt = optional(input.expected_at);
+        if (!draft || draft.commercial_state !== 'draft' || draft.version !== input.expected_version
+          || (code !== null && !['EXW', 'FOB', 'DAP', 'DDP'].includes(code))
+          || (code === null && (version !== null || place !== null))
+          || (code !== null && version === null)
+          || (expectedAt !== null && !Number.isFinite(Date.parse(expectedAt)))) throw new DemoError(400);
+        draft.incoterm = code;
+        draft.incoterm_version = version;
+        draft.named_place = place;
+        draft.expected_at = expectedAt;
+        draft.version++;
+        return { id: draft.id, number: draft.number, version: draft.version,
+          incoterm: code, incoterm_version: version, named_place: place, expected_at: expectedAt,
+          incomplete: code === 'DAP' && place === null };
+      });
     case 'create_purchase_draft':
       return record(command, input, () => {
         const requested = input.requested_lines;
@@ -219,6 +302,7 @@ export function demoRequest(path: string, input: Record<string, unknown>) {
         const id = crypto.randomUUID();
         const number = 'BC-DEMO-' + (drafts.length + 1);
         drafts.unshift({ id, number, version: 1, commercial_state: 'draft', supplier: draftSupplier.name, currency: draftSupplier.currency,
+          fx_rate_id: null, incoterm: null, incoterm_version: null, named_place: null, expected_at: null,
           estimate: decimals ? estimate + '.' + decimals : estimate, lines });
         return { id, number };
       });
