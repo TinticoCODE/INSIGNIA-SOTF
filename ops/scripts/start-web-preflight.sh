@@ -21,14 +21,8 @@ key=$(
 )
 cd "$repo_dir"
 if [[ "${1:-}" == '--crear-cuenta' ]]; then
-  while true; do
-    read -r -p 'Correo sintético [insignia-prueba@example.com]: ' fixture_email
-    fixture_email=${fixture_email:-insignia-prueba@example.com}
-    if [[ "$fixture_email" =~ ^insignia-[a-z0-9-]+@example[.]com$ ]]; then
-      break
-    fi
-    echo 'Usa un correo sintético como insignia-prueba@example.com.'
-  done
+  fixture_email=$(node -e 'console.log("insignia-prueba-" + require("node:crypto").randomUUID() + "@example.com")')
+  printf 'Correo de prueba: %s\n' "$fixture_email"
   while true; do
     read -rs -p 'Contraseña de prueba (mínimo 12 caracteres): ' fixture_password
     echo
