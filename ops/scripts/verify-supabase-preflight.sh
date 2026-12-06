@@ -1,0 +1,71 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+repo_dir=$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)
+preflight_dir="$HOME/Proyectos/insignia-supabase-preflight"
+project=insignia-supabase-preflight
+container="supabase_db_$project"
+cli="$preflight_dir/node_modules/.bin/supabase"
+
+cd "$preflight_dir"
+test -x "$cli"
+test -f supabase/config.jsonc
+test ! -f supabase/.temp/project-ref
+
+published=$(docker ps --filter "label=com.supabase.cli.project=$project" --format '{{.Ports}}')
+loopback_ports=$(printf '%s\n' "$published" | tr ',' '\n' | awk '{
+  gsub(/^[ \t]+|[ \t]+$/, "")
+  if ($0 ~ /->/ && $0 !~ /^127\.0\.0\.1:[0-9]+->/) exit 1
+  if ($0 ~ /^127\.0\.0\.1:[0-9]+->/) {
+    split($0, binding, /:|->/)
+    print binding[2]
+  }
+}') || { echo 'Preflight detenido: hay puertos publicados fuera de 127.0.0.1.' >&2; exit 1; }
+for port in 54321 54322; do
+  if ! printf '%s\n' "$loopback_ports" | grep -Fxq "$port"; then
+    echo "Preflight detenido: falta el puerto local $port." >&2
+    exit 1
+  fi
+done
+db_binding=$(docker port "$container" 5432/tcp)
+if [[ "$db_binding" != '127.0.0.1:54322' ]]; then
+  echo 'Preflight detenido: el puerto de PostgreSQL no coincide con el destino aislado.' >&2
+  exit 1
+fi
+
+shopt -s nullglob
+migrations=("$repo_dir"/supabase/migrations/*.sql)
+(("${#migrations[@]}" > 0))
+for staged in supabase/migrations/*.sql; do
+  if ! cmp -s "$staged" "$repo_dir/supabase/migrations/${staged##*/}"; then
+    echo "Preflight detenido: la migración ${staged##*/} difiere o es ajena al ERP." >&2
+    exit 1
+  fi
+done
+
+mkdir -p supabase/migrations
+for migration in "${migrations[@]}"; do
+  target="supabase/migrations/${migration##*/}"
+  if [[ ! -e "$target" ]]; then
+    cp "$migration" "$target"
+  fi
+done
+
+# CLI 3.5.0 targets local development by default unless --remote is supplied.
+env -u SUPABASE_STACK CI=1 "$cli" migration up --workdir "$preflight_dir"
+docker exec -i "$container" psql -X -v ON_ERROR_STOP=1 -U postgres -d postgres <<'SQL'
+do $$
+begin
+  if to_regprocedure('public.start_erp_session()') is null then
+    raise exception 'falta la conexión con Supabase Auth';
+  end if;
+  if not has_function_privilege('authenticated', 'public.start_erp_session()', 'execute')
+      or has_function_privilege('anon', 'public.start_erp_session()', 'execute') then
+    raise exception 'permisos inesperados para start_erp_session';
+  end if;
+end;
+$$;
+select current_setting('server_version') as postgres_version,
+       to_regprocedure('public.start_erp_session()') as auth_rpc,
+       (select count(*) from supabase_migrations.schema_migrations) as recorded_migrations;
+SQL
