@@ -4,8 +4,11 @@ import { AuthError, request } from './auth';
 
 export type DirectoryKind = 'customer' | 'supplier';
 type Contact = { phone?: string; email?: string };
-type Entry = { id: string; name: string; party_type: 'person' | 'company'; country_code: string; currency: string | null; contact: Contact | null };
-type Result = { entries: Entry[]; has_more: boolean; can_create: boolean };
+type Category = { id: string; name: string };
+type Entry = { id: string; name: string; party_type: 'person' | 'company'; country_code: string; currency: string | null;
+  contact: Contact | null; categories: Category[]; category_version: number };
+type Result = { entries: Entry[]; has_more: boolean; can_create: boolean; can_manage_categories: boolean;
+  can_assign_categories: boolean; categories: Category[] };
 
 export function Directory({ token, kind }: { token: string; kind: DirectoryKind }) {
   const supplier = kind === 'supplier';
@@ -19,6 +22,10 @@ export function Directory({ token, kind }: { token: string; kind: DirectoryKind 
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
+  const [categoryName, setCategoryName] = useState('');
+  const [selectedCategories, setSelectedCategories] = useState<Record<string, string[]>>({});
+  const [categorySaving, setCategorySaving] = useState<string | null>(null);
+  const categoryAttempts = useRef(new Map<string, { key: string; fingerprint: string }>());
   const attempt = useRef<{ key: string; fingerprint: string } | null>(null);
   const title = useRef<HTMLHeadingElement>(null);
 
@@ -27,8 +34,16 @@ export function Directory({ token, kind }: { token: string; kind: DirectoryKind 
     let disposed = false;
     setLoading(true);
     setError('');
-    request<Result>('/rest/v1/rpc/party_directory', { directory_kind: kind, search_text: search, page_offset: page * 25 }, token)
-      .then((result) => { if (!disposed) setData(result); })
+    const directory = request<Result>('/rest/v1/rpc/party_directory',
+      { directory_kind: kind, search_text: search, page_offset: page * 25 }, token);
+    const categoryCatalog = supplier
+      ? request<{ categories: Category[]; can_manage: boolean }>('/rest/v1/rpc/supplier_category_list', {}, token)
+      : Promise.resolve({ categories: [], can_manage: false });
+    Promise.all([directory, categoryCatalog])
+      .then(([result, categories]) => {
+        if (!disposed) setData({ ...result, categories: categories.categories,
+          can_manage_categories: result.can_manage_categories && categories.can_manage });
+      })
       .catch((cause) => {
         if (disposed) return;
         setData(null);
@@ -39,6 +54,53 @@ export function Directory({ token, kind }: { token: string; kind: DirectoryKind 
       .finally(() => { if (!disposed) setLoading(false); });
     return () => { disposed = true; };
   }, [kind, page, revision, search, token]);
+
+  async function createCategory(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (saving || !data?.can_manage_categories) return;
+    const name = categoryName.trim();
+    const fingerprint = JSON.stringify({ name });
+    const operation = attempt.current?.fingerprint === fingerprint ? attempt.current : { fingerprint, key: crypto.randomUUID() };
+    attempt.current = operation;
+    setSaving(true);
+    setError('');
+    setNotice('');
+    try {
+      await request('/rest/v1/rpc/create_supplier_category', { operation_key: operation.key, category_name: name }, token);
+      attempt.current = null;
+      setCategoryName('');
+      setRevision((value) => value + 1);
+      setNotice('Categoría de proveedor creada.');
+    } catch (cause) {
+      setError(cause instanceof AuthError && cause.status === 409
+        ? 'Ya existe una categoría con ese nombre.' : 'No se pudo guardar la categoría. Revisa el nombre y vuelve a intentar.');
+    } finally { setSaving(false); }
+  }
+
+  async function saveCategories(event: FormEvent<HTMLFormElement>, entry: Entry) {
+    event.preventDefault();
+    if (categorySaving || !data?.can_assign_categories) return;
+    const ids = [...(selectedCategories[entry.id] ?? entry.categories.map(({ id }) => id))].sort();
+    const input = { supplier_id: entry.id, category_ids: ids, expected_version: entry.category_version };
+    const fingerprint = JSON.stringify(input);
+    const previous = categoryAttempts.current.get(entry.id);
+    const operation = previous?.fingerprint === fingerprint ? previous : { fingerprint, key: crypto.randomUUID() };
+    categoryAttempts.current.set(entry.id, operation);
+    setCategorySaving(entry.id);
+    setError('');
+    setNotice('');
+    try {
+      await request('/rest/v1/rpc/set_supplier_categories', { operation_key: operation.key, ...input }, token);
+      categoryAttempts.current.delete(entry.id);
+      setSelectedCategories((current) => { const next = { ...current }; delete next[entry.id]; return next; });
+      setRevision((value) => value + 1);
+      setNotice(`Categorías de ${entry.name} actualizadas.`);
+    } catch (cause) {
+      setError(cause instanceof AuthError && cause.status === 409
+        ? 'Las categorías cambiaron en otra sesión. Actualiza el directorio antes de volver a guardar.'
+        : 'No se pudieron asignar las categorías. Revisa tus permisos y reintenta.');
+    } finally { setCategorySaving(null); }
+  }
 
   async function save(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -92,6 +154,11 @@ export function Directory({ token, kind }: { token: string; kind: DirectoryKind 
     </div>
     {notice && <p className="healthy" role="status">{notice}</p>}
     {error && <p className="error" role="alert">{error}</p>}
+    {supplier && data?.can_manage_categories && <form className="catalog-form" onSubmit={(event) => void createCategory(event)}>
+      <h2>Categorías de proveedores</h2>
+      <label>Nueva categoría<input value={categoryName} onChange={(event) => setCategoryName(event.target.value)} maxLength={80} required /></label>
+      <button className="secondary" disabled={saving}>{saving ? 'Guardando…' : 'Crear categoría'}</button>
+    </form>}
     {editing && <form className="catalog-form" onSubmit={save}>
       <h2>{supplier ? 'Nuevo proveedor' : 'Nuevo cliente'}</h2>
       <label>Nombre<input name="name" maxLength={160} required autoFocus /></label>
@@ -123,11 +190,23 @@ export function Directory({ token, kind }: { token: string; kind: DirectoryKind 
       {data.entries.length ? <ul className="product-list">{data.entries.map((entry) => <li key={entry.id}>
         <div><h2>{entry.name}</h2>
           <span>{entry.party_type === 'person' ? 'Persona' : 'Empresa'} · {entry.country_code}{entry.currency && ' · ' + entry.currency}</span>
+          {supplier && <p>Categorías: {entry.categories.length ? entry.categories.map(({ name }) => name).join(', ') : 'Sin asignar'}</p>}
         </div>
         {entry.contact && <div className="directory-contact">
           {entry.contact.phone && <span>{entry.contact.phone}</span>}
           {entry.contact.email && <span>{entry.contact.email}</span>}
         </div>}
+        {supplier && data.can_assign_categories && <form className="catalog-form" onSubmit={(event) => void saveCategories(event, entry)}>
+          <fieldset><legend>Categorías de {entry.name}</legend>
+            {data.categories.length ? data.categories.map((category) => {
+              const selected = selectedCategories[entry.id] ?? entry.categories.map(({ id }) => id);
+              return <label key={category.id}><input type="checkbox" checked={selected.includes(category.id)}
+                onChange={(event) => setSelectedCategories((current) => ({ ...current,
+                  [entry.id]: event.target.checked ? [...selected, category.id] : selected.filter((id) => id !== category.id) }))} /> {category.name}</label>;
+            }) : <p className="notice">Crea categorías para clasificarlos.</p>}
+          </fieldset>
+          <button className="secondary" disabled={categorySaving !== null || !data.categories.length}>{categorySaving === entry.id ? 'Guardando…' : 'Guardar categorías'}</button>
+        </form>}
       </li>)}</ul> : <p className="notice">{search ? 'No se encontraron coincidencias.' : 'Aún no hay registros en este directorio.'}</p>}
       {(page > 0 || data.has_more) && <div className="catalog-actions">
         <button className="secondary" disabled={page === 0} onClick={() => setPage(page - 1)}>Anterior</button>

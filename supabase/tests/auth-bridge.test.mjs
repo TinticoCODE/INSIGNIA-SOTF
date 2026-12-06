@@ -272,6 +272,11 @@ async function createParty(key, kind, name, phone = null, currency = null) {
     [key, kind, name, phone, currency],
   ))[0].party;
 }
+const categoryList = async () => (await authRequest({}, 'select public.supplier_category_list() as result'))[0].result;
+const createSupplierCategory = async (key, name) => (await authRequest({},
+  'select public.create_supplier_category($1, $2) as result', [key, name]))[0].result;
+const setSupplierCategories = async (key, supplier, ids, version) => (await authRequest({},
+  'select public.set_supplier_categories($1, $2, $3, $4) as result', [key, supplier, ids, version]))[0].result;
 
 test('registra clientes y proveedores sin inventar contacto ni documento', () => fixture(async () => {
   await grantCatalogRole('administrator');
@@ -291,6 +296,40 @@ test('registra clientes y proveedores sin inventar contacto ni documento', () =>
   await db.exec('rollback to savepoint before_duplicate_party');
   assert.equal((await directory('customer')).entries.length, 1);
 }));
+
+test('asigna varias categorías configurables a un proveedor y conserva auditoría e idempotencia', () => fixture(async () => {
+  await grantCatalogRole('administrator');
+  const supplier = await createParty(dirSupplierKey, 'supplier', 'Proveedor categorías', null, 'COP');
+  const terms = await createSupplierCategory('00000000-0000-4000-8000-0000000000e1', 'Termos');
+  const packaging = await createSupplierCategory('00000000-0000-4000-8000-0000000000e2', 'Empaques');
+  assert.equal((await categoryList()).categories.length, 2);
+  const key = '00000000-0000-4000-8000-0000000000e3';
+  const assigned = await setSupplierCategories(key, supplier.id, [terms.id, packaging.id], 0);
+  assert.equal(assigned.category_version, 1);
+  assert.deepEqual(await setSupplierCategories(key, supplier.id, [terms.id, packaging.id], 0), assigned);
+  const listing = (await directory('supplier')).entries[0];
+  assert.deepEqual(listing.categories.map(({ name }) => name), ['Empaques', 'Termos']);
+  assert.equal(listing.category_version, 1);
+  const { rows: [{ total }] } = await db.query("select count(*)::integer as total from sec.audit_event where action = 'set_supplier_categories' and entity_id = $1", [supplier.id]);
+  assert.equal(total, 1);
+  await db.exec('savepoint duplicate_supplier_categories');
+  await assert.rejects(setSupplierCategories('00000000-0000-4000-8000-0000000000e4', supplier.id, [terms.id, terms.id], 1), { code: '22023' });
+  await db.exec('rollback to savepoint duplicate_supplier_categories');
+}, true));
+
+test('Ventas consulta el directorio, pero no puede crear ni asignar categorías de proveedor', () => fixture(async () => {
+  await grantCatalogRole('administrator');
+  const supplier = await createParty(dirSupplierKey, 'supplier', 'Proveedor protegido', null, 'COP');
+  const category = await createSupplierCategory('00000000-0000-4000-8000-0000000000e5', 'Insumos');
+  await db.exec('delete from sec.user_role; delete from sec.session;');
+  await grantCatalogRole('accounting');
+  assert.equal((await directory('supplier')).can_assign_categories, false);
+  assert.equal((await categoryList()).can_manage, false);
+  await db.exec('savepoint supplier_category_denied');
+  await assert.rejects(setSupplierCategories('00000000-0000-4000-8000-0000000000e6', supplier.id, [category.id], 0), { code: '42501' });
+  await db.exec('rollback to savepoint supplier_category_denied');
+  assert.deepEqual((await directory('supplier')).entries[0].categories, []);
+}, true));
 
 test('inventario solo recibe la proyección de proveedor y carece de contactos y acceso CRM', () => fixture(async () => {
   await grantCatalogRole('inventory');

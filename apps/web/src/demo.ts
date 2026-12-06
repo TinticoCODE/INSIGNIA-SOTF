@@ -42,6 +42,8 @@ const currencies = [
   { code: 'CNY', name: 'Yuan chino' },
   { code: 'USD', name: 'Dólar estadounidense' },
 ];
+const supplierCategories: { id: string; name: string }[] = [];
+const supplierCategoryAssignments = new Map<string, { ids: string[]; version: number }>();
 const skuMinimums = new Map<string, { minimum: number; version: number }>();
 const lots: Lot[] = [];
 const moves: Move[] = [];
@@ -387,8 +389,39 @@ export function demoRequest(path: string, input: Record<string, unknown>) {
       const kind = directoryKind(input.directory_kind);
       const result = page(directories[kind].filter((entry) => matches(entry.name, query))
         .sort((a, b) => a.name.localeCompare(b.name, 'es-CO')), input);
-      return { entries: result.selected, has_more: result.has_more, can_create: true };
+      return { entries: result.selected.map((entry) => {
+        const assignment = supplierCategoryAssignments.get(entry.id) ?? { ids: [], version: 0 };
+        return { ...entry, category_version: assignment.version,
+          categories: kind === 'supplier' ? supplierCategories.filter(({ id }) => assignment.ids.includes(id)) : [] };
+      }), has_more: result.has_more, can_create: true,
+        can_manage_categories: kind === 'supplier', can_assign_categories: kind === 'supplier' };
     }
+    case 'supplier_category_list':
+      return { categories: [...supplierCategories], can_manage: true };
+    case 'create_supplier_category':
+      return record(command, input, () => {
+        const name = required(input.category_name);
+        if (name.length > 80 || supplierCategories.some((item) => item.name.toLocaleLowerCase('es-CO') === name.toLocaleLowerCase('es-CO'))) {
+          throw new DemoError(409);
+        }
+        const category = { id: crypto.randomUUID(), name };
+        supplierCategories.push(category);
+        return category;
+      });
+    case 'set_supplier_categories':
+      return record(command, input, () => {
+        const supplier = directories.supplier.find(({ id }) => id === input.supplier_id);
+        const ids = input.category_ids;
+        if (!supplier) throw new DemoError(400);
+        const current = supplierCategoryAssignments.get(supplier.id) ?? { ids: [], version: 0 };
+        if (!Array.isArray(ids) || ids.length > 20 || new Set(ids).size !== ids.length
+          || ids.some((id) => !supplierCategories.some((category) => category.id === id))
+          || input.expected_version !== current.version) throw new DemoError(409);
+        const updated = { ids: [...ids] as string[], version: current.version + 1 };
+        supplierCategoryAssignments.set(supplier.id, updated);
+        return { supplier_id: supplier.id, category_version: updated.version,
+          categories: supplierCategories.filter(({ id }) => updated.ids.includes(id)) };
+      });
     case 'create_directory_party':
       return record(command, input, () => {
         const kind = directoryKind(input.directory_kind);
@@ -408,6 +441,7 @@ export function demoRequest(path: string, input: Record<string, unknown>) {
         const id = crypto.randomUUID();
         directories[kind].push({ id, name, party_type: partyType, country_code: country,
           contact: { phone, email }, currency });
+        if (kind === 'supplier') supplierCategoryAssignments.set(id, { ids: [], version: 0 });
         return { id };
       });
     default:
