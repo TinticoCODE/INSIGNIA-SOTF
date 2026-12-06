@@ -5,10 +5,11 @@ import { AuthError, request } from './auth';
 export type DirectoryKind = 'customer' | 'supplier';
 type Contact = { phone?: string; email?: string };
 type Category = { id: string; name: string };
+type Currency = { code: string; name: string };
 type Entry = { id: string; name: string; party_type: 'person' | 'company'; country_code: string; currency: string | null;
   contact: Contact | null; categories: Category[]; category_version: number };
 type Result = { entries: Entry[]; has_more: boolean; can_create: boolean; can_manage_categories: boolean;
-  can_assign_categories: boolean; categories: Category[] };
+  can_assign_categories: boolean; categories: Category[]; currencies: Currency[] };
 
 export function Directory({ token, kind }: { token: string; kind: DirectoryKind }) {
   const supplier = kind === 'supplier';
@@ -39,9 +40,12 @@ export function Directory({ token, kind }: { token: string; kind: DirectoryKind 
     const categoryCatalog = supplier
       ? request<{ categories: Category[]; can_manage: boolean }>('/rest/v1/rpc/supplier_category_list', {}, token)
       : Promise.resolve({ categories: [], can_manage: false });
-    Promise.all([directory, categoryCatalog])
-      .then(([result, categories]) => {
-        if (!disposed) setData({ ...result, categories: categories.categories,
+    const currencyCatalog = supplier
+      ? request<{ currencies: Currency[] }>('/rest/v1/rpc/supplier_currency_list', {}, token)
+      : Promise.resolve({ currencies: [] });
+    Promise.all([directory, categoryCatalog, currencyCatalog])
+      .then(([result, categories, currencies]) => {
+        if (!disposed) setData({ ...result, categories: categories.categories, currencies: currencies.currencies,
           can_manage_categories: result.can_manage_categories && categories.can_manage });
       })
       .catch((cause) => {
@@ -167,7 +171,7 @@ export function Directory({ token, kind }: { token: string; kind: DirectoryKind 
       <label>Teléfono (opcional)<input name="phone" type="tel" maxLength={32} /></label>
       <label>Correo electrónico (opcional)<input name="email" type="email" maxLength={254} /></label>
       {supplier && <label>Moneda<select name="currency">
-        <option value="COP">COP · Peso colombiano</option><option value="USD">USD · Dólar estadounidense</option><option value="CNY">CNY · Yuan chino</option>
+        {data?.currencies.map((currency) => <option key={currency.code} value={currency.code}>{currency.code} · {currency.name}</option>)}
       </select></label>}
       <div className="catalog-actions">
         <button className="primary" disabled={saving}>{saving ? 'Guardando…' : 'Guardar'}</button>

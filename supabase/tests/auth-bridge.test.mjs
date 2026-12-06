@@ -297,6 +297,15 @@ test('registra clientes y proveedores sin inventar contacto ni documento', () =>
   assert.equal((await directory('customer')).entries.length, 1);
 }));
 
+test('proveedores acepta monedas adicionales aprobadas y expone solo códigos activos', () => fixture(async () => {
+  await grantCatalogRole('owner');
+  await createFxCurrency('00000000-0000-4000-8000-0000000000e7', 'EUR', 'Euro', 'DEC-CURRENCY-7');
+  const supplier = await createParty('00000000-0000-4000-8000-0000000000e8', 'supplier', 'Proveedor euro', null, 'EUR');
+  const currencies = (await authRequest({}, 'select public.supplier_currency_list() as result'))[0].result.currencies;
+  assert.equal(currencies.some(({ code }) => code === 'EUR'), true);
+  assert.equal((await directory('supplier')).entries.find(({ id }) => id === supplier.id).currency, 'EUR');
+}, true));
+
 test('asigna varias categorías configurables a un proveedor y conserva auditoría e idempotencia', () => fixture(async () => {
   await grantCatalogRole('administrator');
   const supplier = await createParty(dirSupplierKey, 'supplier', 'Proveedor categorías', null, 'COP');

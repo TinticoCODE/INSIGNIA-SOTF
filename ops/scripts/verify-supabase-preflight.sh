@@ -87,8 +87,10 @@ begin
   if to_regprocedure('public.supplier_category_list()') is null
       or to_regprocedure('public.create_supplier_category(uuid,text)') is null
       or to_regprocedure('public.set_supplier_categories(uuid,uuid,uuid[],integer)') is null
+      or to_regprocedure('public.supplier_currency_list()') is null
       or has_function_privilege('anon', 'public.create_supplier_category(uuid,text)', 'execute')
-      or has_function_privilege('anon', 'public.set_supplier_categories(uuid,uuid,uuid[],integer)', 'execute') then
+      or has_function_privilege('anon', 'public.set_supplier_categories(uuid,uuid,uuid[],integer)', 'execute')
+      or has_function_privilege('anon', 'public.supplier_currency_list()', 'execute') then
     raise exception 'faltan las categorías de proveedor o sus permisos no coinciden';
   end if;
   if has_function_privilege('anon', 'public.party_directory(text,text,integer)', 'execute')

@@ -398,6 +398,8 @@ export function demoRequest(path: string, input: Record<string, unknown>) {
     }
     case 'supplier_category_list':
       return { categories: [...supplierCategories], can_manage: true };
+    case 'supplier_currency_list':
+      return { currencies: [...currencies] };
     case 'create_supplier_category':
       return record(command, input, () => {
         const name = required(input.category_name);
