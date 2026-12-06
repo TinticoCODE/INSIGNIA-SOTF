@@ -26,3 +26,11 @@ El comando verifica el destino, aplica las migraciones pendientes, prepara una c
 En **Inventario → Productos y categorías** puedes buscar fichas y crear categorías, productos y variantes si tu rol tiene permiso. Las cuentas sintéticas nuevas reciben el rol Inventario en el preflight. Los cambios se registran en PostgreSQL y crear una ficha no genera existencias.
 
 Desde cada SKU puedes abrir **Lotes y kardex**. El rol Inventario consulta saldos y registra salidas sobre lotes disponibles. La apertura manual exige el permiso de propietario por incluir el costo inicial. Las compras, reservas y ajustes tendrán sus propios comandos.
+
+Para probar los directorios **Clientes** y **Proveedores** en el preflight, puedes crear una cuenta sintética con permisos de administración:
+
+```sh
+bash ops/scripts/start-web-preflight.sh --crear-cuenta administrator
+```
+
+La cuenta de prueba conserva las restricciones del rol Administrador, incluido el acceso financiero deshabilitado por defecto. **Inicio** muestra los indicadores operativos permitidos por el rol.

@@ -75,6 +75,14 @@ begin
       or has_function_privilege('anon', 'public.record_inventory_stock(uuid,text,uuid,text,uuid,text,text)', 'execute') then
     raise exception 'permisos inesperados para inventario';
   end if;
+  if to_regprocedure('public.party_directory(text,text,integer)') is null
+      or to_regprocedure('public.operational_overview()') is null then
+    raise exception 'falta el directorio o resumen operativo';
+  end if;
+  if has_function_privilege('anon', 'public.party_directory(text,text,integer)', 'execute')
+      or has_function_privilege('anon', 'public.operational_overview()', 'execute') then
+    raise exception 'permisos inesperados para directorio o resumen';
+  end if;
 end;
 $$;
 select current_setting('server_version') as postgres_version,

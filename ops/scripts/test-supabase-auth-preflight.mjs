@@ -52,8 +52,10 @@ let stage = 'comprobar destino local';
 let user;
 let removeUser;
 let runFailed = false;
-const prepareWeb = process.argv.includes('--prepare-web');
+const prepareWeb = process.argv[2] === '--prepare-web';
+const fixtureRole = process.argv[3] ?? 'inventory';
 try {
+  if (prepareWeb) assert.ok(['administrator', 'sales', 'inventory', 'accounting'].includes(fixtureRole));
   verifyBinding();
   stage = 'leer configuración local sin mostrar claves';
   const status = JSON.parse(capture('./node_modules/.bin/supabase', ['status', '-o', 'json']));
@@ -96,7 +98,7 @@ try {
   if (prepareWeb) {
     sql(`insert into sec.user_role (user_id, role_id, assigned_by)
          select account.id, role.id, account.id from sec.app_user as account
-         cross join sec.role as role where account.auth_subject = '${user}' and role.code = 'inventory';`);
+         cross join sec.role as role where account.auth_subject = '${user}' and role.code = '${fixtureRole}';`);
     user = undefined; // Keep only the explicitly requested synthetic browser account.
     console.log('OK cuenta sintética disponible para probar el acceso web');
   } else {

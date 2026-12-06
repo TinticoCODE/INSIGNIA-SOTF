@@ -1,0 +1,139 @@
+import { useEffect, useRef, useState } from 'react';
+import type { FormEvent } from 'react';
+import { AuthError, request } from './auth';
+
+export type DirectoryKind = 'customer' | 'supplier';
+type Contact = { phone?: string; email?: string };
+type Entry = { id: string; name: string; party_type: 'person' | 'company'; country_code: string; currency: string | null; contact: Contact | null };
+type Result = { entries: Entry[]; has_more: boolean; can_create: boolean };
+
+export function Directory({ token, kind }: { token: string; kind: DirectoryKind }) {
+  const supplier = kind === 'supplier';
+  const [data, setData] = useState<Result | null>(null);
+  const [searchInput, setSearchInput] = useState('');
+  const [search, setSearch] = useState('');
+  const [page, setPage] = useState(0);
+  const [revision, setRevision] = useState(0);
+  const [loading, setLoading] = useState(true);
+  const [editing, setEditing] = useState(false);
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState('');
+  const [notice, setNotice] = useState('');
+  const attempt = useRef<{ key: string; fingerprint: string } | null>(null);
+  const title = useRef<HTMLHeadingElement>(null);
+
+  useEffect(() => { title.current?.focus(); }, []);
+  useEffect(() => {
+    let disposed = false;
+    setLoading(true);
+    setError('');
+    request<Result>('/rest/v1/rpc/party_directory', { directory_kind: kind, search_text: search, page_offset: page * 25 }, token)
+      .then((result) => { if (!disposed) setData(result); })
+      .catch((cause) => {
+        if (disposed) return;
+        setData(null);
+        setError(cause instanceof AuthError && [401, 403].includes(cause.status)
+          ? 'Tu sesión no tiene acceso a este directorio.'
+          : 'No se pudo cargar el directorio.');
+      })
+      .finally(() => { if (!disposed) setLoading(false); });
+    return () => { disposed = true; };
+  }, [kind, page, revision, search, token]);
+
+  async function save(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (saving) return;
+    const fields = new FormData(event.currentTarget);
+    const input = {
+      directory_kind: kind,
+      party_type: fields.get('type'),
+      party_name: String(fields.get('name') ?? '').trim(),
+      country_code: String(fields.get('country') ?? '').trim().toUpperCase(),
+      phone: String(fields.get('phone') ?? '').trim() || null,
+      email: String(fields.get('email') ?? '').trim() || null,
+      currency_code: supplier ? fields.get('currency') : null,
+    };
+    const fingerprint = JSON.stringify(input);
+    const operation = attempt.current?.fingerprint === fingerprint ? attempt.current : { fingerprint, key: crypto.randomUUID() };
+    attempt.current = operation;
+    setSaving(true);
+    setError('');
+    try {
+      await request('/rest/v1/rpc/create_directory_party', { operation_key: operation.key, ...input }, token);
+      attempt.current = null;
+      setEditing(false);
+      setSearch('');
+      setSearchInput('');
+      setPage(0);
+      setRevision((value) => value + 1);
+      setNotice(supplier ? 'Proveedor guardado.' : 'Cliente guardado.');
+    } catch (cause) {
+      if (cause instanceof AuthError && cause.status === 409) {
+        setError('Ya podría existir una ficha con ese nombre y contacto. Revisa el directorio antes de crear otra.');
+      } else if (cause instanceof AuthError && cause.status === 400) {
+        setError('Revisa el nombre, el país y los datos de contacto.');
+      } else if (cause instanceof AuthError && [401, 403].includes(cause.status)) {
+        setError('Tu sesión no tiene permiso para guardar esta ficha.');
+      } else {
+        setError('No se pudo confirmar el registro. Reintenta con los mismos datos.');
+      }
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  return <section className="catalog" aria-labelledby="directory-title">
+    <div className="catalog-heading">
+      <h1 id="directory-title" ref={title} tabIndex={-1}>{supplier ? 'Proveedores' : 'Clientes'}</h1>
+      {data?.can_create && !editing && <button className="primary" onClick={() => {
+        setEditing(true);
+        setNotice('');
+      }}>{supplier ? 'Nuevo proveedor' : 'Nuevo cliente'}</button>}
+    </div>
+    {notice && <p className="healthy" role="status">{notice}</p>}
+    {error && <p className="error" role="alert">{error}</p>}
+    {editing && <form className="catalog-form" onSubmit={save}>
+      <h2>{supplier ? 'Nuevo proveedor' : 'Nuevo cliente'}</h2>
+      <label>Nombre<input name="name" maxLength={160} required autoFocus /></label>
+      <label>Tipo<select name="type" defaultValue={supplier ? 'company' : 'person'}><option value="person">Persona</option><option value="company">Empresa</option></select></label>
+      <label>Código de país<input name="country" defaultValue="CO" pattern="[A-Za-z]{2}" maxLength={2} required /></label>
+      <label>Teléfono (opcional)<input name="phone" type="tel" maxLength={32} /></label>
+      <label>Correo electrónico (opcional)<input name="email" type="email" maxLength={254} /></label>
+      {supplier && <label>Moneda<select name="currency">
+        <option value="COP">COP · Peso colombiano</option><option value="USD">USD · Dólar estadounidense</option><option value="CNY">CNY · Yuan chino</option>
+      </select></label>}
+      <div className="catalog-actions">
+        <button className="primary" disabled={saving}>{saving ? 'Guardando…' : 'Guardar'}</button>
+        <button className="secondary" type="button" disabled={saving} onClick={() => {
+          setEditing(false);
+          setError('');
+          attempt.current = null;
+        }}>Cancelar</button>
+      </div>
+    </form>}
+    {data && <form className="catalog-search" onSubmit={(event) => {
+      event.preventDefault();
+      setPage(0);
+      setSearch(searchInput.trim());
+    }}>
+      <label>Buscar por nombre<input type="search" maxLength={160} value={searchInput} onChange={(event) => setSearchInput(event.target.value)} /></label>
+      <button className="secondary">Buscar</button>
+    </form>}
+    {loading ? <p role="status">Cargando directorio…</p> : data ? <>
+      {data.entries.length ? <ul className="product-list">{data.entries.map((entry) => <li key={entry.id}>
+        <div><h2>{entry.name}</h2>
+          <span>{entry.party_type === 'person' ? 'Persona' : 'Empresa'} · {entry.country_code}{entry.currency && ' · ' + entry.currency}</span>
+        </div>
+        {entry.contact && <div className="directory-contact">
+          {entry.contact.phone && <span>{entry.contact.phone}</span>}
+          {entry.contact.email && <span>{entry.contact.email}</span>}
+        </div>}
+      </li>)}</ul> : <p className="notice">{search ? 'No se encontraron coincidencias.' : 'Aún no hay registros en este directorio.'}</p>}
+      {(page > 0 || data.has_more) && <div className="catalog-actions">
+        <button className="secondary" disabled={page === 0} onClick={() => setPage(page - 1)}>Anterior</button>
+        <span>Página {page + 1}</span>
+        <button className="secondary" disabled={!data.has_more} onClick={() => setPage(page + 1)}>Siguiente</button>
+      </div>}
+    </> : <button className="secondary" onClick={() => setRevision(revision + 1)}>Reintentar</button>}
+  </section>;
+}

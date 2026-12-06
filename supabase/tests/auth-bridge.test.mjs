@@ -257,3 +257,69 @@ test('inventario puede emitir salidas autorizadas pero carece de apertura de cos
   await db.exec('rollback to savepoint stock_denied');
   assert.deepEqual((await stock(sku)).moves, []);
 }));
+
+const dirCustomerKey = '00000000-0000-4000-8000-000000000061';
+const dirSupplierKey = '00000000-0000-4000-8000-000000000062';
+async function directory(kind, search = '') {
+  return (await authRequest({}, 'select public.party_directory($1, $2) as directory', [kind, search]))[0].directory;
+}
+async function createParty(key, kind, name, phone = null, currency = null) {
+  return (await authRequest({},
+    "select public.create_directory_party($1, $2, 'person', $3, 'CO', $4, null, $5) as party",
+    [key, kind, name, phone, currency],
+  ))[0].party;
+}
+
+test('registra clientes y proveedores sin inventar contacto ni documento', () => fixture(async () => {
+  await grantCatalogRole('administrator');
+  const client = await createParty(dirCustomerKey, 'customer', 'Cliente sintético', '+57 300 555 0101');
+  assert.deepEqual(await createParty(dirCustomerKey, 'customer', 'Cliente sintético', '+57 (300) 555-0101'), client);
+  const supplier = await createParty(dirSupplierKey, 'supplier', 'Proveedor sintético', null, 'COP');
+  assert.deepEqual((await directory('customer', 'sintético')).entries.map(({ id, contact }) => [id, contact]), [
+    [client.id, { phone: '+57 300 555 0101' }],
+  ]);
+  assert.deepEqual((await directory('supplier')).entries.map(({ id, contact, currency }) => [id, contact, currency]), [
+    [supplier.id, null, 'COP'],
+  ]);
+  const { rows } = await db.query("select result from core.operation where kind in ('create_customer', 'create_supplier')");
+  assert.ok(rows.every(({ result }) => Object.keys(result).join() === 'id'));
+  await db.exec('savepoint before_duplicate_party');
+  await assert.rejects(createParty('00000000-0000-4000-8000-000000000063', 'customer', 'Cliente sintético', '+573005550101'), { code: '23505' });
+  await db.exec('rollback to savepoint before_duplicate_party');
+  assert.equal((await directory('customer')).entries.length, 1);
+}));
+
+test('inventario solo recibe la proyección de proveedor y carece de contactos y acceso CRM', () => fixture(async () => {
+  await grantCatalogRole('inventory');
+  const { rows: [{ id }] } = await db.query(`
+    insert into crm.party (party_type, display_name, country_code) values ('company', 'Proveedor de prueba', 'CO') returning id
+  `);
+  await db.query("insert into crm.contact (party_id, kind, value, normalized_value) values ($1, 'phone', '3005550101', '3005550101')", [id]);
+  await db.query("insert into buy.supplier (party_id, origin, currency_id) select $1, 'CO', id from core.currency where code = 'COP'", [id]);
+  const result = await directory('supplier');
+  assert.equal(result.can_create, false);
+  assert.equal(result.entries[0].contact, null);
+  await db.exec('savepoint denied_customer_directory');
+  await assert.rejects(directory('customer'), { code: '42501' });
+  await db.exec('rollback to savepoint denied_customer_directory');
+}));
+
+test('ventas no puede crear proveedores y un nombre vacío no deja una ficha parcial', () => fixture(async () => {
+  await grantCatalogRole('sales');
+  await db.exec('savepoint denied_supplier');
+  await assert.rejects(createParty(dirSupplierKey, 'supplier', 'Proveedor', null, 'COP'), { code: '42501' });
+  await db.exec('rollback to savepoint denied_supplier');
+  await db.exec('savepoint invalid_customer');
+  await assert.rejects(createParty(dirCustomerKey, 'customer', '  '), { code: '22023' });
+  await db.exec('rollback to savepoint invalid_customer');
+  assert.deepEqual((await directory('customer')).entries, []);
+}));
+
+test('resumen cuenta datos existentes y omite indicadores sin permiso', () => fixture(async () => {
+  await grantCatalogRole('inventory');
+  const category = await createCategory(categoryOperation, 'Termos');
+  await createProduct(productOperation, 'Vaso térmico', category.id);
+  const { overview } = (await authRequest({}, 'select public.operational_overview() as overview'))[0];
+  assert.deepEqual(overview.metrics, { products: '1', variants: '0', suppliers: '0' });
+  assert.ok(Number.isFinite(Date.parse(overview.as_of)));
+}));

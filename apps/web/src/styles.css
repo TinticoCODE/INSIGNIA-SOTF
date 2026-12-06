@@ -98,3 +98,9 @@ textarea { resize: vertical; font: inherit; padding: .6rem; border: 1px solid va
 .variant-list { margin: .35rem 0 0; padding-left: 1rem; }
 .variant-list strong { font-size: .875rem; }
 .variant-list li { display: flex; align-items: center; flex-wrap: wrap; gap: .45rem; margin-top: .25rem; }
+.directory-contact { display: grid; gap: .2rem; justify-items: start; }
+.overview { margin-top: 1.6rem; }
+.overview-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 13rem), 1fr)); gap: .75rem; padding: 0; }
+.overview-grid dt { font-weight: 600; }
+.overview-grid dd { margin: .2rem 0; font-size: 1.85rem; font-weight: 700; font-variant-numeric: tabular-nums; }
+.overview-grid small { color: var(--muted); }

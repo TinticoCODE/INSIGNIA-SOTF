@@ -25,10 +25,15 @@ if [[ "${1:-}" == '--crear-cuenta' ]]; then
     echo 'Abre una terminal interactiva para crear una cuenta de prueba.' >&2
     exit 1
   fi
+  fixture_role=${2:-inventory}
+  case "$fixture_role" in
+    administrator|sales|inventory|accounting) ;;
+    *) echo 'Roles de prueba: administrator, sales, inventory o accounting.' >&2; exit 1 ;;
+  esac
   fixture_email=$(node -e 'console.log("insignia-prueba-" + require("node:crypto").randomUUID() + "@example.com")')
   fixture_password=$(node -e 'console.log("InsigniaAa1!" + require("node:crypto").randomBytes(12).toString("hex"))')
   printf '%s\n%s\n' "$fixture_email" "$fixture_password" |
-    node ops/scripts/test-supabase-auth-preflight.mjs --prepare-web
+    node ops/scripts/test-supabase-auth-preflight.mjs --prepare-web "$fixture_role"
   printf 'Correo de prueba: %s\n' "$fixture_email" > /dev/tty
   printf 'Clave temporal de prueba: %s\n' "$fixture_password" > /dev/tty
   unset fixture_password

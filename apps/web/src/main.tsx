@@ -4,6 +4,8 @@ import { createRoot } from 'react-dom/client';
 import { AuthError, authConfigured, enroll, login, logout, sessionStatus, startSession, verify } from './auth';
 import type { Session } from './auth';
 import { Inventory } from './Inventory';
+import { Directory } from './Directory';
+import { Overview } from './Overview';
 import './styles.css';
 
 type Authentication = { token: string; factorId?: string; enrollmentSecret?: string };
@@ -20,7 +22,7 @@ function Brand() {
 
 function App() {
   const [theme, setTheme] = useState<Theme>('auto');
-  const [section, setSection] = useState<'home' | 'inventory'>('home');
+  const [section, setSection] = useState<'home' | 'inventory' | 'customer' | 'supplier'>('home');
   const [auth, setAuth] = useState<Authentication | null>(null);
   const [signedIn, setSignedIn] = useState<SignedIn | null>(null);
   const [busy, setBusy] = useState(false);
@@ -198,8 +200,11 @@ function App() {
             <nav className="panel-nav" aria-label="Navegación del ERP">
               <button className="secondary" aria-current={section === 'home' ? 'page' : undefined} onClick={() => setSection('home')}>Inicio</button>
               <button className="secondary" aria-current={section === 'inventory' ? 'page' : undefined} onClick={() => setSection('inventory')}>Inventario</button>
+              <button className="secondary" aria-current={section === 'customer' ? 'page' : undefined} onClick={() => setSection('customer')}>Clientes</button>
+              <button className="secondary" aria-current={section === 'supplier' ? 'page' : undefined} onClick={() => setSection('supplier')}>Proveedores</button>
             </nav>
-            {section === 'inventory' ? <Inventory token={signedIn.token} /> : <section className="panel">
+            {section === 'inventory' ? <Inventory token={signedIn.token} /> :
+              section === 'customer' || section === 'supplier' ? <Directory key={section} token={signedIn.token} kind={section} /> : <section className="panel">
             <h1 ref={title} tabIndex={-1}>Inicio</h1>
             <p className="subtitle">Tu espacio de trabajo de Insignia ERP.</p>
             <article className="session-card" aria-labelledby="session-title">
@@ -209,6 +214,7 @@ function App() {
               </p>
               <dl><dt>Vence a las</dt><dd>{time.format(new Date(signedIn.session.expires_at))}</dd></dl>
             </article>
+            <Overview token={signedIn.token} />
           </section>}
           </>
         ) : (

@@ -1,0 +1,7 @@
+# Directorios y resumen operativo
+
+M02 incorpora `crm.party`, `crm.contact`, `crm.customer`, `buy.supplier` y el catálogo `core.currency`. La web incluye directorios de Clientes y Proveedores con búsqueda y paginación. La creación utiliza permisos del servidor, idempotencia y auditoría. El nombre es obligatorio y los contactos son opcionales. El servidor detecta un posible duplicado por nombre, país y contacto normalizado dentro del directorio, conserva fichas existentes y permite teléfonos compartidos por terceros diferentes. Las proyecciones de solo lectura excluyen contactos cuando falta el permiso. La auditoría de altas registra identificadores sin copiar datos de contacto.
+
+El panel Inicio agrega un primer resumen operativo con conteos de registros activos y fecha de corte. Los indicadores fuera del ámbito autorizado se omiten. El corte deja evidencia parcial de RF-126, RF-180 y de los reportes operativos, con CA-CRM-001 y CA-COM-001, RN-CRM-01, RN-COM-01, RN-SEG-02 y RN-TRA-01. Identificación opcional, direcciones, modificaciones, fusión de fichas y oferta de proveedores siguen pendientes. Los flujos de venta, compra, producción y finanzas todavía requieren su propia lógica y aceptación.
+
+Las verificaciones SQL usaron datos sintéticos para altas, reintentos, ausencia de datos opcionales, duplicados, control de contactos y conteos por rol. Las migraciones y la verificación de la interfaz en Supabase real están pendientes de ejecución en el equipo con Docker.
