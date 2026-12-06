@@ -38,4 +38,4 @@ if [[ "${1:-}" == '--crear-cuenta' ]]; then
   printf 'Clave temporal de prueba: %s\n' "$fixture_password" > /dev/tty
   unset fixture_password
 fi
-VITE_SUPABASE_PUBLISHABLE_KEY="$key" npm run dev:web
+VITE_SUPABASE_PUBLISHABLE_KEY="$key" npm run dev:web:auth

@@ -5,6 +5,8 @@ type Enrollment = { id: string; totp: { secret: string } };
 type Challenge = { id: string };
 export type Session = { expires_at: string; warn_at: string };
 
+export const demoMode = import.meta.env.DEV && import.meta.env.MODE === 'demo';
+
 const publishableKey = import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY?.trim();
 export const authConfigured = Boolean(publishableKey && publishableKey.startsWith('sb_publishable_'));
 
@@ -15,6 +17,15 @@ export class AuthError extends Error {
 }
 
 export async function request<T>(path: string, body?: object, token?: string, method = 'POST'): Promise<T> {
+  if (import.meta.env.DEV && import.meta.env.MODE === 'demo') {
+    const { demoRequest, DemoError } = await import('./demo');
+    try {
+      return demoRequest(path, (body ?? {}) as Record<string, unknown>) as T;
+    } catch (error) {
+      if (error instanceof DemoError) throw new AuthError(error.status);
+      throw error;
+    }
+  }
   if (!authConfigured) throw new AuthError(503);
   const headers = new Headers({ apikey: publishableKey, 'Content-Type': 'application/json' });
   if (token) headers.set('Authorization', 'Bearer ' + token);

@@ -13,7 +13,15 @@ npm run ci:local
 
 Los artefactos de trazabilidad se regeneran con `node ops/scripts/trace.mjs --generate`. El maestro debe coincidir con la copia aprobada. Para revisar la configuración futura, usar los valores ilustrativos de `.env.example`.
 
-## Abrir la web en el preflight local
+## Abrir la demostración sin iniciar sesión
+
+```sh
+npm run dev:web
+```
+
+Abre `http://127.0.0.1:5173`. Este modo funciona con datos de demostración en memoria, sin Docker, claves ni cuentas. Los cambios se descartan al recargar.
+
+## Abrir la web conectada a Supabase en el preflight local
 
 Con Supabase en ejecución en la red local validada, desde la terminal que accede a Docker:
 
