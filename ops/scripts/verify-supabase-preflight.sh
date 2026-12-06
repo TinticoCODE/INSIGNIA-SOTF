@@ -101,6 +101,11 @@ begin
       or has_function_privilege('anon', 'public.record_fx_conversion(uuid,text,text,text,timestamptz,text)', 'execute') then
     raise exception 'falta el registro de tasas históricas o sus permisos no coinciden';
   end if;
+  if to_regprocedure('public.fx_currency_list()') is null
+      or to_regprocedure('public.create_fx_currency(uuid,text,text,text)') is null
+      or has_function_privilege('anon', 'public.create_fx_currency(uuid,text,text,text)', 'execute') then
+    raise exception 'falta configurar monedas o sus permisos no coinciden';
+  end if;
   if to_regprocedure('public.set_purchase_draft_fx(uuid,uuid,integer,uuid)') is null
       or has_function_privilege('anon', 'public.set_purchase_draft_fx(uuid,uuid,integer,uuid)', 'execute') then
     raise exception 'falta asociar la tasa al borrador o sus permisos no coinciden';

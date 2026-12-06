@@ -518,6 +518,39 @@ const recordFx = async (key, code, amount, rate, effectiveAt = fxYesterday, sour
     [key, code, amount, rate, effectiveAt, source]))[0].conversion;
 const fxHistory = async () => (await authRequest({},
   "select public.fx_conversion_history(null, 0) as history"))[0].history;
+const fxCurrencies = async () => (await authRequest({},
+  'select public.fx_currency_list() as result'))[0].result;
+const createFxCurrency = async (key, code, name, reference) => (await authRequest({},
+  'select public.create_fx_currency($1, $2, $3, $4) as result', [key, code, name, reference]))[0].result;
+
+test('Propietario agrega moneda aprobada una sola vez y habilita su conversión con auditoría', () => fixture(async () => {
+  await grantCatalogRole('owner');
+  const key = '00000000-0000-4000-8000-0000000000c1';
+  const created = await createFxCurrency(key, 'EUR', 'Euro', 'DEC-EMP-42');
+  assert.deepEqual(created, { code: 'EUR', name: 'Euro', active: true });
+  assert.deepEqual(await createFxCurrency(key, 'EUR', 'Euro', 'DEC-EMP-42'), created);
+  assert.equal((await fxCurrencies()).currencies.some(({ code }) => code === 'EUR'), true);
+  const conversion = await recordFx('00000000-0000-4000-8000-0000000000c2', 'EUR', '10', '4500');
+  assert.equal(conversion.cop_amount, '45000');
+  const { rows: [audit] } = await db.query("select action, after_redacted->>'approval_reference' as reference from sec.audit_event where action = 'create_fx_currency'");
+  assert.deepEqual(audit, { action: 'create_fx_currency', reference: 'DEC-EMP-42' });
+}, true));
+
+test('moneda inválida, duplicada o alta desde Contabilidad no modifica el catálogo', () => fixture(async () => {
+  await grantCatalogRole('owner');
+  for (const [code, name, reference] of [['EURO', 'Euro', 'DEC-42'], ['USD', 'Dólar', 'DEC-42'], ['EUR', '', 'DEC-42'], ['JPY', 'Yen', '']]) {
+    await db.exec('savepoint invalid_currency');
+    await assert.rejects(createFxCurrency(crypto.randomUUID(), code, name, reference), { code: '22023' });
+    await db.exec('rollback to savepoint invalid_currency');
+  }
+  await db.exec('delete from sec.user_role; delete from sec.session;');
+  await grantCatalogRole('accounting');
+  assert.equal((await fxCurrencies()).can_configure, false);
+  await db.exec('savepoint currency_denied');
+  await assert.rejects(createFxCurrency('00000000-0000-4000-8000-0000000000c3', 'EUR', 'Euro', 'DEC-42'), { code: '42501' });
+  await db.exec('rollback to savepoint currency_denied');
+  assert.equal((await fxCurrencies()).currencies.some(({ code }) => code === 'EUR'), false);
+}, true));
 
 test('conversiones conservan moneda, fuente, tasa y resultado exactos al cambiar la tasa después', () => fixture(async () => {
   await grantCatalogRole('accounting');

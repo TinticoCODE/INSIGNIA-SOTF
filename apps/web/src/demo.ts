@@ -37,6 +37,11 @@ const directories: Record<Directory, Person[]> = {
 const offers: DemoOffer[] = [];
 const drafts: Draft[] = [];
 const conversions: DemoConversion[] = [];
+const currencies = [
+  { code: 'COP', name: 'Peso colombiano' },
+  { code: 'CNY', name: 'Yuan chino' },
+  { code: 'USD', name: 'Dólar estadounidense' },
+];
 const lots: Lot[] = [];
 const moves: Move[] = [];
 const operations = new Map<string, { fingerprint: string; result: object }>();
@@ -220,6 +225,20 @@ export function demoRequest(path: string, input: Record<string, unknown>) {
       const result = page(conversions, input);
       return { conversions: result.selected, has_more: result.has_more, can_record: true };
     }
+    case 'fx_currency_list':
+      return { currencies: [...currencies], can_configure: true };
+    case 'create_fx_currency':
+      return record(command, input, () => {
+        const code = required(input.currency_code).toUpperCase();
+        const name = required(input.currency_name);
+        const reference = required(input.approval_reference);
+        if (!/^[A-Z]{3}$/.test(code) || ['COP', 'USD', 'CNY'].includes(code)
+          || name.length < 2 || name.length > 80 || reference.length < 3 || reference.length > 240
+          || currencies.some((item) => item.code === code)) throw new DemoError(400);
+        const result = { code, name, active: true };
+        currencies.push({ code, name });
+        return result;
+      });
     case 'record_fx_conversion':
       return record(command, input, () => {
         const currency = required(input.currency_code);
@@ -228,7 +247,7 @@ export function demoRequest(path: string, input: Record<string, unknown>) {
         const rate = rawRate;
         const effectiveAt = required(input.effective_at);
         const source = required(input.source);
-        if (!['COP', 'USD', 'CNY'].includes(currency)
+        if (!currencies.some((item) => item.code === currency)
           || !/^(0|[1-9][0-9]{0,15})([.][0-9]{1,8})?$/.test(amount)
           || !/^(0|[1-9][0-9]{0,13})([.][0-9]{1,10})?$/.test(rate)
           || !Number.isFinite(Date.parse(effectiveAt)) || Date.parse(effectiveAt) > Date.now()

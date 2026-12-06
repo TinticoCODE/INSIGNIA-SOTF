@@ -11,7 +11,8 @@ type Conversion = {
   foreign_amount: string;
   cop_amount: string;
 };
-type History = { conversions: Conversion[]; has_more: boolean; can_record: boolean };
+type CurrencyOption = { code: string; name: string };
+type History = { conversions: Conversion[]; has_more: boolean; can_record: boolean; currencies: CurrencyOption[]; can_configure: boolean };
 type Recorded = Omit<Conversion, 'created_at'>;
 
 const date = new Intl.DateTimeFormat('es-CO', {
@@ -30,11 +31,17 @@ export function FxConversions({ token }: { token: string }) {
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
   const attempt = useRef<{ key: string; fingerprint: string } | null>(null);
+  const currencyAttempt = useRef<{ key: string; fingerprint: string } | null>(null);
 
   useEffect(() => {
     let disposed = false;
-    request<History>('/rest/v1/rpc/fx_conversion_history', { currency_code: null, page_offset: page * 25 }, token)
-      .then((result) => { if (!disposed) setHistory(result); })
+    Promise.all([
+      request<History>('/rest/v1/rpc/fx_conversion_history', { currency_code: null, page_offset: page * 25 }, token),
+      request<{ currencies: CurrencyOption[]; can_configure: boolean }>('/rest/v1/rpc/fx_currency_list', {}, token),
+    ])
+      .then(([result, currencyList]) => {
+        if (!disposed) setHistory({ ...result, currencies: currencyList.currencies, can_configure: currencyList.can_configure });
+      })
       .catch(() => { if (!disposed) { setHistory(null); setError('No se pudo consultar el historial de conversiones.'); } });
     return () => { disposed = true; };
   }, [token, page, revision]);
@@ -69,11 +76,44 @@ export function FxConversions({ token }: { token: string }) {
       setRevision((value) => value + 1);
       setNotice(`${result.foreign_amount} ${result.currency} × ${result.cop_per_unit} = ${result.cop_amount} COP. Conversión histórica registrada.`);
       formElement.reset();
-      setCurrency('USD');
+      setCurrency(history?.currencies.some(({ code }) => code === 'USD') ? 'USD' : history?.currencies[0]?.code ?? 'COP');
     } catch (cause) {
       setError(cause instanceof AuthError && cause.status === 400
         ? 'Revisa que importe y tasa sean positivos, que la fecha no sea futura y que incluyas la fuente.'
         : 'No se pudo confirmar el registro. Reintenta con los mismos datos.');
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  async function addCurrency(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (saving || !history?.can_configure) return;
+    const formElement = event.currentTarget;
+    const form = new FormData(formElement);
+    const input = {
+      currency_code: String(form.get('currency_code')).trim().toUpperCase(),
+      currency_name: String(form.get('currency_name')).trim(),
+      approval_reference: String(form.get('approval_reference')).trim(),
+    };
+    const fingerprint = JSON.stringify(input);
+    const operation = currencyAttempt.current?.fingerprint === fingerprint
+      ? currencyAttempt.current : { key: crypto.randomUUID(), fingerprint };
+    currencyAttempt.current = operation;
+    setSaving(true);
+    setError('');
+    setNotice('');
+    try {
+      await request('/rest/v1/rpc/create_fx_currency', { operation_key: operation.key, ...input }, token);
+      currencyAttempt.current = null;
+      setPage(0);
+      setRevision((value) => value + 1);
+      setNotice(`Moneda ${input.currency_code} registrada con referencia de aprobación.`);
+      formElement.reset();
+    } catch (cause) {
+      setError(cause instanceof AuthError && cause.status === 400
+        ? 'Usa un código de tres letras, un nombre y una referencia de aprobación. Los códigos COP, USD y CNY ya están registrados.'
+        : 'No se pudo registrar la moneda. Revisa si el código ya existe y reintenta con los mismos datos.');
     } finally {
       setSaving(false);
     }
@@ -87,7 +127,7 @@ export function FxConversions({ token }: { token: string }) {
     {history?.can_record && <form className="catalog-form" onSubmit={save}>
       <h3>Registrar conversión</h3>
       <label>Moneda<select value={currency} onChange={(event) => setCurrency(event.target.value)}>
-        <option value="COP">COP</option><option value="USD">USD</option><option value="CNY">CNY</option>
+        {history.currencies.map((item) => <option key={item.code} value={item.code}>{item.code} · {item.name}</option>)}
       </select></label>
       <label>Importe en la moneda original<input name="foreign_amount" inputMode="decimal"
         pattern="(0|[1-9][0-9]{0,15})([.][0-9]{1,8})?" maxLength={25} required /></label>
@@ -99,6 +139,15 @@ export function FxConversions({ token }: { token: string }) {
       {currency !== 'COP' && <label>Fuente de la tasa<input name="source" minLength={3} maxLength={240}
         placeholder="Ej.: TRM consultada y referencia de soporte" required /></label>}
       <button className="primary" disabled={saving}>{saving ? 'Registrando…' : 'Registrar conversión'}</button>
+    </form>}
+    {history?.can_configure && <form className="catalog-form" onSubmit={(event) => void addCurrency(event)}>
+      <h3>Agregar moneda aprobada</h3>
+      <p className="notice">El Propietario registra códigos y monedas aprobados por la empresa. Se conserva la referencia; Insignia no valida códigos ISO ni consulta cotizaciones externas.</p>
+      <label>Código de tres letras<input name="currency_code" pattern="[A-Za-z]{3}" maxLength={3} required /></label>
+      <label>Nombre de la moneda<input name="currency_name" minLength={2} maxLength={80} required /></label>
+      <label>Referencia de aprobación<input name="approval_reference" minLength={3} maxLength={240}
+        placeholder="Documento o decisión aprobada" required /></label>
+      <button className="secondary" disabled={saving}>{saving ? 'Guardando…' : 'Agregar moneda'}</button>
     </form>}
     {history ? <>
       {history.conversions.length ? <ul className="product-list">{history.conversions.map((item) => <li key={item.id}>
