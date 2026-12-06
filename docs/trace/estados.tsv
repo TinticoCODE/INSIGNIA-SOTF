@@ -1,0 +1,391 @@
+ID	Prioridad	Fase original	Fase candidata	Paquete	CA / CP	UI	RN	Entidad/contrato	Viabilidad E3	Implementación	Evidencia
+RF-001	M	A núcleo	A propuesta	P02	CA-INV-001 / CP-RF-001	UI-INV-01	RN-INV-01	inv.category, inv.product	P	PENDIENTE	SIN EJECUTAR
+RF-002	M	A núcleo	A propuesta	P02	CA-INV-002 / CP-RF-002	UI-INV-01	RN-INV-01	inv.product, inv.sku, inv.sku_supplier, inv.lot	P	PENDIENTE	SIN EJECUTAR
+RF-003	S	A núcleo	A propuesta	P02	CA-INV-003 / CP-RF-003	UI-INV-01	RN-TRA-05, RN-COM-08	inv.sku_supplier, buy.supplier, crm.contact	P	PENDIENTE	SIN EJECUTAR
+RF-004	M	A núcleo	A propuesta	P02	CA-INV-004 / CP-RF-004	UI-INV-02	RN-TRA-01, RN-INV-02	inv.sku, inv.lot, inv.lot_balance, inv.stock_move	P	PENDIENTE	SIN EJECUTAR
+RF-005	M	A núcleo	A propuesta	P02	CA-INV-005 / CP-RF-005	UI-INV-01	RN-INV-01, RN-INV-02	inv.sku, inv.lot, inv.lot_balance, inv.stock_move	P	PENDIENTE	SIN EJECUTAR
+RF-006	M	A núcleo	A propuesta	P02	CA-INV-006 / CP-RF-006	UI-INV-03	RN-INV-01, RN-INV-02, RN-FIN-01, RN-FIN-02, RN-FIN-03	inv.lot, inv.lot_cost_adjustment, buy.acquisition_charge, buy.acquisition_allocation, fin.journal_entry	P	PENDIENTE	SIN EJECUTAR
+RF-007	M	A núcleo	A propuesta	P02	CA-INV-007 / CP-RF-007	UI-INV-03	RN-INV-01, RN-VEN-01, RN-FIN-04	inv.price_version, fin.cost_component, core.policy_version	P	PENDIENTE	SIN EJECUTAR
+RF-008	M	A núcleo	A propuesta	P02	CA-INV-008 / CP-RF-008	UI-INV-02	RN-TRA-01, RN-INV-02, RN-INV-03	fin.payment, fin.payment_application, inv.reservation, inv.reservation_event, inv.lot_balance, sales.order_line	C	PENDIENTE	SIN EJECUTAR
+RF-009	M	A núcleo	A propuesta	P02	CA-INV-009 / CP-RF-009	UI-INV-04	RN-INV-02, RN-INV-04, RN-COM-03	inv.waste_case, inv.waste_resolution, inv.stock_move, fin.journal_entry	P	PENDIENTE	SIN EJECUTAR
+RF-010	M	A núcleo	A propuesta	P02	CA-INV-010 / CP-RF-010	UI-INV-05	RN-TRA-06, RN-INV-02, RN-INV-05, RN-COM-06, RN-EST-07	inv.sku_policy, inv.daily_stock, inv.lot_balance, buy.purchase_line, buy.receipt_line, inv.reservation, sales.delivery_line	P	PENDIENTE	SIN EJECUTAR
+RF-011	M	A núcleo	A propuesta	P02	CA-INV-011 / CP-RF-011	UI-INV-04	RN-INV-02, RN-INV-04, RN-VEN-09, RN-COM-03	inv.waste_case, inv.waste_resolution, inv.stock_move, fin.journal_entry	P	PENDIENTE	SIN EJECUTAR
+RF-012	M	A núcleo	A propuesta	P02	CA-INV-012 / CP-RF-012	UI-INV-01	RN-INV-01	inv.category, inv.product	P	PENDIENTE	SIN EJECUTAR
+RF-013	M	A núcleo	A propuesta	P04	CA-VEN-001 / CP-RF-013	UI-VEN-02	RN-VEN-01, RN-EST-05	sales.channel, stats.sale_attribution, stats.campaign, crm.customer	P	PENDIENTE	SIN EJECUTAR
+RF-014	S	B ampliación	A propuesta	P04	CA-VEN-002 / CP-RF-014	UI-VEN-01	RN-TRA-05, RN-VEN-02, RN-VEN-10, RN-UX-04	sales.quote, sales.quote_line, core.issued_document	P	PENDIENTE	SIN EJECUTAR
+RF-015	M	A núcleo	A propuesta	P04	CA-VEN-003 / CP-RF-015	UI-VEN-02	RN-VEN-01, RN-VEN-02	sales.sale_order, sales.order_line, sales.delivery_line	P	PENDIENTE	SIN EJECUTAR
+RF-016	M	A núcleo	A propuesta	P04	CA-VEN-004 / CP-RF-016	UI-VEN-02	RN-TRA-01, RN-VEN-01, RN-VEN-07, RN-FIN-01	sales.sale_order, sales.order_line, sales.delivery_line	P	PENDIENTE	SIN EJECUTAR
+RF-017	M	A núcleo	A propuesta	P04	CA-VEN-005 / CP-RF-017	UI-VEN-03	RN-VEN-08	fin.payment_method, fin.payment, fin.payment_application, core.file_link	P	PENDIENTE	SIN EJECUTAR
+RF-018	M	A núcleo	A propuesta	P04	CA-VEN-006 / CP-RF-018	UI-VEN-03	RN-INV-03, RN-VEN-03, RN-VEN-08, RN-FIN-01, RN-CRM-03	fin.payment, fin.payment_application, inv.reservation, inv.reservation_event, inv.lot_balance, sales.order_line	P	PENDIENTE	SIN EJECUTAR
+RF-019	M	A núcleo	A propuesta	P04	CA-VEN-007 / CP-RF-019	UI-VEN-02	RN-TRA-02, RN-INV-03, RN-VEN-03, RN-FIN-03, RN-FIN-04	fin.payment, fin.payment_application, inv.reservation, inv.reservation_event, inv.lot_balance, sales.order_line	P	PENDIENTE	SIN EJECUTAR
+RF-020	M	A núcleo	A propuesta	P04	CA-VEN-008 / CP-RF-020	UI-VEN-02	RN-TRA-02, RN-VEN-04, RN-FIN-04, RN-FIN-09, RN-CRM-04	sales.order_charge, sales.charge_allocation, sales.order_line, inv.price_version, sec.approval	P	PENDIENTE	SIN EJECUTAR
+RF-021	M	A núcleo	A propuesta	P04	CA-VEN-009 / CP-RF-021	UI-VEN-02	RN-VEN-04, RN-FIN-03, RN-FIN-09	sales.order_charge, sales.charge_allocation, sales.order_line, inv.price_version, sec.approval	P	PENDIENTE	SIN EJECUTAR
+RF-022	M	A núcleo	A propuesta	P04	CA-VEN-010 / CP-RF-022	UI-VEN-04	RN-VEN-05	sales.design_version, sales.order_line, core.file_object	P	PENDIENTE	SIN EJECUTAR
+RF-023	M	A núcleo	A propuesta	P04	CA-VEN-011 / CP-RF-023	UI-VEN-04	RN-VEN-05	sales.design_version, sales.order_line, core.file_object	P	PENDIENTE	SIN EJECUTAR
+RF-024	M	A núcleo	A propuesta	P04	CA-VEN-012 / CP-RF-024	UI-VEN-04	RN-TRA-01, RN-INV-03, RN-VEN-05, RN-VEN-06, RN-VEN-07	sales.sale_order, sales.order_status_event, sec.audit_event	P	PENDIENTE	SIN EJECUTAR
+RF-025	M	A núcleo	A propuesta	P04	CA-VEN-013 / CP-RF-025	UI-VEN-04	RN-INV-02, RN-INV-04, RN-VEN-09	sales.warranty_case, sales.return_line, fin.refund, inv.stock_move, inv.waste_case	P	PENDIENTE	SIN EJECUTAR
+RF-026	M	A núcleo	A propuesta	P04	CA-VEN-014 / CP-RF-026	UI-VEN-05	RN-VEN-06, RN-VEN-07	sales.shipment, sales.delivery_line, sales.delivery_cost	P	PENDIENTE	SIN EJECUTAR
+RF-027	M	A núcleo	A propuesta	P04	CA-VEN-015 / CP-RF-027	UI-VEN-05	RN-TRA-04, RN-VEN-06	sales.sale_order, sales.design_version, fin.payment, core.calendar_day	P	PENDIENTE	SIN EJECUTAR
+RF-028	S	B ampliación	B ampliación	P04	CA-VEN-016 / CP-RF-028	UI-VEN-05	RN-TRA-06, RN-VEN-06, RN-VEN-10, RN-EST-07	core.alert_rule, core.alert, core.job	P	PENDIENTE	SIN EJECUTAR
+RF-029	M	A núcleo	A propuesta	P04	CA-VEN-017 / CP-RF-029	UI-VEN-03	RN-TRA-05, RN-VEN-07, RN-VEN-08, RN-VEN-10, RN-UX-04	core.document_template, core.issued_document, core.file_object	P	PENDIENTE	SIN EJECUTAR
+RF-030	S	B ampliación	B ampliación	P04	CA-VEN-018 / CP-RF-030	UI-VEN-05	RN-TRA-05, RN-VEN-10, RN-UX-04	core.document_template, core.issued_document, core.file_object	P	PENDIENTE	SIN EJECUTAR
+RF-031	M	A núcleo	A propuesta	P04	CA-VEN-019 / CP-RF-031	UI-VEN-06	RN-INV-04, RN-VEN-09	sales.warranty_case, sales.return_line, fin.refund, inv.stock_move, inv.waste_case	P	PENDIENTE	SIN EJECUTAR
+RF-032	M	A núcleo	A propuesta	P04	CA-VEN-020 / CP-RF-032	UI-VEN-01	RN-VEN-02, RN-VEN-10, RN-UX-04	core.number_counter, core.issued_document, sales.sale_order, sales.quote, buy.purchase_order	P	PENDIENTE	SIN EJECUTAR
+RF-033	M	A núcleo	A propuesta	P04	CA-VEN-021 / CP-RF-033	UI-VEN-01	RN-VEN-02	sales.quote, sales.quote_line, sales.sale_order, sales.order_line	P	PENDIENTE	SIN EJECUTAR
+RF-034	M	A núcleo	A propuesta	P04	CA-VEN-022 / CP-RF-034	UI-VEN-03	RN-VEN-08	fin.payment_method, fin.payment, fin.payment_application, core.file_link	P	PENDIENTE	SIN EJECUTAR
+RF-035	M	A núcleo	A propuesta	P04	CA-VEN-023 / CP-RF-035	UI-VEN-03	RN-TRA-01, RN-VEN-08, RN-FIN-01, RN-CRM-03	fin.payment_method, fin.payment, fin.payment_application, core.file_link	P	PENDIENTE	SIN EJECUTAR
+RF-036	M	A núcleo	A propuesta	P04	CA-VEN-024 / CP-RF-036	UI-VEN-06	RN-VEN-09	sales.cancellation, inv.stock_move, inv.reservation_event, fin.refund	P	PENDIENTE	SIN EJECUTAR
+RF-037	S	B ampliación	B ampliación	P04	CA-VEN-025 / CP-RF-037	UI-VEN-05	RN-TRA-04, RN-TRA-06, RN-VEN-06, RN-EST-07	core.alert_rule, core.alert, core.job	P	PENDIENTE	SIN EJECUTAR
+RF-038	M	A núcleo	A propuesta	P04	CA-VEN-026 / CP-RF-038	UI-VEN-04	RN-TRA-03, RN-VEN-01, RN-VEN-04	sales.order_charge, sales.charge_allocation, sales.order_line, inv.price_version, sec.approval	P	PENDIENTE	SIN EJECUTAR
+RF-039	M	A núcleo	A propuesta	P04	CA-VEN-027 / CP-RF-039	UI-VEN-04	RN-VEN-05	sales.design_version, sales.order_line, core.file_object	P	PENDIENTE	SIN EJECUTAR
+RF-040	M	A núcleo	A propuesta	P04	CA-VEN-028 / CP-RF-040	UI-VEN-05	RN-INV-02, RN-VEN-06, RN-VEN-07, RN-FIN-01, RN-FIN-09	sales.shipment, sales.delivery_line, sales.delivery_cost	P	PENDIENTE	SIN EJECUTAR
+RF-041	S	B ampliación	B ampliación	P04	CA-VEN-029 / CP-RF-041	UI-VEN-05	RN-VEN-06, RN-VEN-07, RN-VEN-10	sales.shipment, sales.delivery_line, sales.delivery_cost	P	PENDIENTE	SIN EJECUTAR
+RF-042	S	B ampliación	B ampliación	P04	CA-VEN-030 / CP-RF-042	UI-VEN-07	RN-TRA-05, RN-VEN-10	core.message_template, core.message_log, core.file_link, sales.order_line, fin.payment_application, sales.design_version	P	PENDIENTE	SIN EJECUTAR
+RF-043	S	B ampliación	A propuesta	P04	CA-VEN-031 / CP-RF-043	UI-VEN-01	RN-VEN-02	sales.quote, sales.quote_line, core.issued_document	P	PENDIENTE	SIN EJECUTAR
+RF-044	S	B ampliación	B ampliación	P04	CA-VEN-032 / CP-RF-044	UI-VEN-02	RN-VEN-04	sales.order_charge, sales.charge_allocation, sales.order_line, inv.price_version, sec.approval	P	PENDIENTE	SIN EJECUTAR
+RF-045	M	A núcleo	A propuesta	P04	CA-VEN-033 / CP-RF-045	UI-VEN-04	RN-TRA-03, RN-VEN-02, RN-VEN-05, RN-VEN-10	sales.sale_order, sales.order_status_event, sec.audit_event	P	PENDIENTE	SIN EJECUTAR
+RF-046	M	A núcleo	A propuesta	P04	CA-VEN-034 / CP-RF-046	UI-VEN-02	RN-INV-03, RN-VEN-03, RN-CRM-03	fin.payment, fin.payment_application, inv.reservation, inv.reservation_event, inv.lot_balance, sales.order_line	P	PENDIENTE	SIN EJECUTAR
+RF-047	M	A núcleo	A propuesta	P04	CA-VEN-035 / CP-RF-047	UI-VEN-02	RN-TRA-02, RN-INV-03, RN-VEN-03, RN-FIN-04, RN-CRM-03, RN-CRM-04	fin.payment, fin.payment_application, inv.reservation, inv.reservation_event, inv.lot_balance, sales.order_line	P	PENDIENTE	SIN EJECUTAR
+RF-048	M	A núcleo	A propuesta	P04	CA-VEN-036 / CP-RF-048	UI-VEN-02	RN-VEN-04, RN-FIN-04, RN-FIN-09	inv.price_version, fin.cost_component, core.policy_version	P	PENDIENTE	SIN EJECUTAR
+RF-049	M	A núcleo	A propuesta	P04	CA-VEN-037 / CP-RF-049	UI-VEN-02	RN-TRA-02, RN-VEN-04, RN-FIN-04	sales.order_charge, sales.charge_allocation, sales.order_line, inv.price_version, sec.approval	P	PENDIENTE	SIN EJECUTAR
+RF-050	S	B ampliación	B ampliación	P04	CA-VEN-038 / CP-RF-050	UI-VEN-02	RN-VEN-04, RN-FIN-03, RN-FIN-04	sales.order_charge, sales.charge_allocation, sales.order_line, inv.price_version, sec.approval	P	PENDIENTE	SIN EJECUTAR
+RF-051	W	D futura	D futura	P04	CA-VEN-039 / CP-RF-051	UI-VEN-03	RN-VEN-08, RN-CAL-04	sales.payment_link, fin.payment, fin.payment_discrepancy	F	PENDIENTE	SIN EJECUTAR
+RF-052	W	D futura	D futura	P04	CA-VEN-040 / CP-RF-052	UI-VEN-03	RN-VEN-08, RN-CAL-04	sales.payment_link, fin.payment, fin.payment_discrepancy	F	PENDIENTE	SIN EJECUTAR
+RF-053	W	D futura	D futura	P04	CA-VEN-041 / CP-RF-053	UI-VEN-03	RN-VEN-08, RN-CAL-04	sales.payment_link, fin.payment, fin.payment_discrepancy	F	PENDIENTE	SIN EJECUTAR
+RF-054	M	A núcleo	A propuesta	P04	CA-VEN-042 / CP-RF-054	UI-VEN-03	RN-VEN-03, RN-VEN-08, RN-FIN-01, RN-FIN-09	fin.payment_method, fin.payment, fin.payment_application, core.file_link	C	PENDIENTE	SIN EJECUTAR
+RF-055	M	A núcleo	A propuesta	P04	CA-VEN-043 / CP-RF-055	UI-VEN-05	RN-TRA-04, RN-VEN-06	sales.sale_order, sales.design_version, fin.payment, core.calendar_day	C	PENDIENTE	SIN EJECUTAR
+RF-056	M	A núcleo	A propuesta	P04	CA-VEN-044 / CP-RF-056	UI-VEN-05	RN-TRA-04, RN-VEN-06	sales.sale_order, sales.design_version, fin.payment, core.calendar_day	C	PENDIENTE	SIN EJECUTAR
+RF-057	M	A núcleo	A propuesta	P04	CA-VEN-045 / CP-RF-057	UI-VEN-06	RN-TRA-04, RN-VEN-09	sales.warranty_case, sales.return_line, fin.refund, inv.stock_move, inv.waste_case	C	PENDIENTE	SIN EJECUTAR
+RF-058	M	A núcleo	A propuesta	P04	CA-VEN-046 / CP-RF-058	UI-VEN-06	RN-INV-04, RN-VEN-09, RN-VEN-10	sales.warranty_case, sales.return_line, fin.refund, inv.stock_move, inv.waste_case	P	PENDIENTE	SIN EJECUTAR
+RF-059	M	A núcleo	A propuesta	P04	CA-VEN-047 / CP-RF-059	UI-VEN-06	RN-INV-04, RN-VEN-07, RN-VEN-08, RN-VEN-09, RN-FIN-09	sales.warranty_case, sales.return_line, fin.refund, inv.stock_move, inv.waste_case	P	PENDIENTE	SIN EJECUTAR
+RF-060	M	A núcleo	A propuesta	P04	CA-VEN-048 / CP-RF-060	UI-VEN-06	RN-INV-04, RN-VEN-09	sales.cancellation, inv.stock_move, inv.reservation_event, fin.refund	P	PENDIENTE	SIN EJECUTAR
+RF-061	M	A núcleo	A propuesta	P04	CA-VEN-049 / CP-RF-061	UI-VEN-04	RN-INV-02, RN-INV-04, RN-VEN-09	sales.cancellation, inv.stock_move, inv.reservation_event, fin.refund	P	PENDIENTE	SIN EJECUTAR
+RF-062	M	A núcleo	A propuesta	P04	CA-VEN-050 / CP-RF-062	UI-VEN-02	RN-TRA-02, RN-INV-03, RN-VEN-03, RN-VEN-04, RN-VEN-06, RN-SEG-03	sec.approval, sec.reauth_proof, sec.authorization_limit, core.operation	P	PENDIENTE	SIN EJECUTAR
+RF-063	M	A núcleo	A propuesta	P05	CA-FIN-001 / CP-RF-063	UI-FIN-01	RN-TRA-01, RN-TRA-03, RN-VEN-07, RN-VEN-08, RN-FIN-01, RN-FIN-05	fin.journal_entry, fin.journal_line, fin.account, fin.payment, sales.delivery_line	P	PENDIENTE	SIN EJECUTAR
+RF-064	M	A núcleo	A propuesta	P05	CA-FIN-002 / CP-RF-064	UI-FIN-01	RN-TRA-04, RN-VEN-07, RN-VEN-08, RN-FIN-01, RN-FIN-05, RN-EST-01	fin.journal_entry, fin.journal_line, fin.account, fin.payment, sales.delivery_line	P	PENDIENTE	SIN EJECUTAR
+RF-065	M	A núcleo	A propuesta	P05	CA-FIN-003 / CP-RF-065	UI-FIN-01	RN-VEN-08, RN-FIN-05	fin.cash_close, fin.journal_entry, fin.journal_line, sec.audit_event	P	PENDIENTE	SIN EJECUTAR
+RF-066	M	A núcleo	A propuesta	P05	CA-FIN-004 / CP-RF-066	UI-FIN-02	RN-TRA-06, RN-VEN-04, RN-FIN-01, RN-FIN-04, RN-EST-07	sales.delivery_line, sales.delivery_cost, fin.cost_component, sales.order_line, inv.lot	P	PENDIENTE	SIN EJECUTAR
+RF-067	M	A núcleo	A propuesta	P05	CA-FIN-005 / CP-RF-067	UI-FIN-02	RN-FIN-02	inv.lot, inv.lot_cost_adjustment, buy.acquisition_charge, buy.acquisition_allocation, fin.journal_entry	P	PENDIENTE	SIN EJECUTAR
+RF-068	S	A núcleo	A propuesta	P05	CA-FIN-006 / CP-RF-068	UI-FIN-02	RN-VEN-07, RN-FIN-01, RN-FIN-02	sales.delivery_line, sales.delivery_cost, fin.cost_component, sales.order_line, inv.lot	P	PENDIENTE	SIN EJECUTAR
+RF-069	S	B ampliación	A propuesta	P05	CA-FIN-007 / CP-RF-069	UI-FIN-03	RN-FIN-06, RN-FIN-12, RN-EST-04	fin.capital_event, fin.goal, fin.journal_entry	P	PENDIENTE	SIN EJECUTAR
+RF-070	M	A núcleo	A propuesta	P05	CA-FIN-008 / CP-RF-070	UI-FIN-04	RN-FIN-07	fin.budget, fin.expense_category, fin.expense, core.alert	P	PENDIENTE	SIN EJECUTAR
+RF-071	S	B ampliación	B ampliación	P05	CA-FIN-009 / CP-RF-071	UI-FIN-02	RN-FIN-01, RN-FIN-03, RN-FIN-12, RN-EST-03	sales.delivery_line, sales.delivery_cost, fin.cost_component, sales.order_line, inv.lot	P	PENDIENTE	SIN EJECUTAR
+RF-072	S	B ampliación	B ampliación	P05	CA-FIN-010 / CP-RF-072	UI-FIN-11	RN-TRA-05, RN-EST-08	core.import_batch, core.import_row, core.export_run, core.file_object, sec.audit_event	P	PENDIENTE	SIN EJECUTAR
+RF-073	S	B ampliación	B ampliación	P05	CA-FIN-011 / CP-RF-073	UI-FIN-02	RN-VEN-04, RN-FIN-04, RN-FIN-12	inv.price_version, fin.cost_component, core.policy_version	P	PENDIENTE	SIN EJECUTAR
+RF-074	M	A núcleo	A propuesta	P05	CA-FIN-012 / CP-RF-074	UI-FIN-01	RN-TRA-01, RN-VEN-03, RN-VEN-08, RN-FIN-05, RN-CRM-03	fin.payment, fin.payment_discrepancy, fin.reconciliation, fin.journal_entry	P	PENDIENTE	SIN EJECUTAR
+RF-075	M	A núcleo	A propuesta	P05	CA-FIN-013 / CP-RF-075	UI-FIN-01	RN-TRA-03, RN-FIN-01, RN-FIN-05, RN-SEG-03	fin.cash_close, fin.journal_entry, fin.journal_line, sec.audit_event	P	PENDIENTE	SIN EJECUTAR
+RF-076	M	A núcleo	A propuesta	P05	CA-FIN-014 / CP-RF-076	UI-FIN-01	RN-FIN-05, RN-FIN-10, RN-FIN-11, RN-CRM-03, RN-COM-05, RN-EST-04	fin.fund, fin.fund_event, fin.capital_protection, buy.purchase_commitment, fin.journal_line	P	PENDIENTE	SIN EJECUTAR
+RF-077	S	B ampliación	B ampliación	P05	CA-FIN-015 / CP-RF-077	UI-FIN-11	RN-TRA-04, RN-FIN-01, RN-FIN-12, RN-EST-01, RN-EST-04	fin.journal_entry, fin.journal_line, fin.account, fin.payment, sales.delivery_line	P	PENDIENTE	SIN EJECUTAR
+RF-078	M	A núcleo	A propuesta	P05	CA-FIN-016 / CP-RF-078	UI-FIN-03	RN-FIN-05, RN-FIN-06	fin.capital_event, fin.goal, fin.journal_entry	P	PENDIENTE	SIN EJECUTAR
+RF-079	M	A núcleo	A propuesta	P05	CA-FIN-017 / CP-RF-079	UI-FIN-03	RN-FIN-05, RN-FIN-06	fin.capital_event, fin.goal, fin.journal_entry	P	PENDIENTE	SIN EJECUTAR
+RF-080	M	A núcleo	A propuesta	P05	CA-FIN-018 / CP-RF-080	UI-FIN-03	RN-FIN-05, RN-FIN-06	fin.capital_event, fin.goal, fin.journal_entry	P	PENDIENTE	SIN EJECUTAR
+RF-081	M	A núcleo	A propuesta	P05	CA-FIN-019 / CP-RF-081	UI-FIN-01	RN-FIN-05	fin.account, fin.journal_entry, fin.journal_line	P	PENDIENTE	SIN EJECUTAR
+RF-082	M	A núcleo	A propuesta	P05	CA-FIN-020 / CP-RF-082	UI-FIN-01	RN-FIN-05	fin.account, fin.journal_entry, fin.journal_line	P	PENDIENTE	SIN EJECUTAR
+RF-083	M	A núcleo	A propuesta	P05	CA-FIN-021 / CP-RF-083	UI-FIN-05	RN-FIN-02, RN-FIN-09, RN-COM-04	inv.lot, inv.lot_cost_adjustment, buy.acquisition_charge, buy.acquisition_allocation, fin.journal_entry	P	PENDIENTE	SIN EJECUTAR
+RF-084	S	B ampliación	B ampliación	P05	CA-FIN-022 / CP-RF-084	UI-FIN-05	RN-FIN-03	fin.cost_rate, fin.cost_component, sales.production_task, core.policy_version	P	PENDIENTE	SIN EJECUTAR
+RF-085	M	A núcleo	A propuesta	P05	CA-FIN-023 / CP-RF-085	UI-FIN-05	RN-FIN-03, RN-EST-03	sales.production_task, sales.work_log, fin.cost_rate, fin.cost_component	P	PENDIENTE	SIN EJECUTAR
+RF-086	M	A núcleo	A propuesta	P05	CA-FIN-024 / CP-RF-086	UI-FIN-05	RN-FIN-03	fin.cost_rate, fin.cost_component, sales.production_task, core.policy_version	P	PENDIENTE	SIN EJECUTAR
+RF-087	M	A núcleo	A propuesta	P05	CA-FIN-025 / CP-RF-087	UI-FIN-05	RN-FIN-03	fin.cost_rate, fin.cost_component, sales.production_task, core.policy_version	P	PENDIENTE	SIN EJECUTAR
+RF-088	M	A núcleo	A propuesta	P05	CA-FIN-026 / CP-RF-088	UI-FIN-04	RN-FIN-01, RN-FIN-07	fin.expense, fin.expense_category, fin.expense_schedule, core.file_link	P	PENDIENTE	SIN EJECUTAR
+RF-089	S	B ampliación	B ampliación	P05	CA-FIN-027 / CP-RF-089	UI-FIN-04	RN-FIN-07	fin.expense, fin.expense_category, fin.expense_schedule, core.file_link	C	PENDIENTE	SIN EJECUTAR
+RF-090	M	A núcleo	A propuesta	P05	CA-FIN-028 / CP-RF-090	UI-FIN-04	RN-TRA-05, RN-FIN-05, RN-FIN-07	fin.expense, fin.expense_category, fin.expense_schedule, core.file_link	P	PENDIENTE	SIN EJECUTAR
+RF-091	M	A núcleo	A propuesta	P05	CA-FIN-029 / CP-RF-091	UI-FIN-06	RN-FIN-01, RN-FIN-05, RN-FIN-06, RN-FIN-07	fin.obligation, fin.payment_application, fin.journal_line	P	PENDIENTE	SIN EJECUTAR
+RF-092	M	A núcleo	A propuesta	P05	CA-FIN-030 / CP-RF-092	UI-FIN-07	RN-FIN-06, RN-FIN-08	fin.asset, fin.depreciation, fin.maintenance, fin.expense, fin.cost_rate	P	PENDIENTE	SIN EJECUTAR
+RF-093	M	A núcleo	A propuesta	P05	CA-FIN-031 / CP-RF-093	UI-FIN-07	RN-FIN-03, RN-FIN-08	fin.asset, fin.depreciation, fin.maintenance, fin.expense, fin.cost_rate	P	PENDIENTE	SIN EJECUTAR
+RF-094	S	B ampliación	B ampliación	P05	CA-FIN-032 / CP-RF-094	UI-FIN-07	RN-FIN-07, RN-FIN-08	fin.asset, fin.depreciation, fin.maintenance, fin.expense, fin.cost_rate	P	PENDIENTE	SIN EJECUTAR
+RF-095	M	A núcleo	A propuesta	P05	CA-FIN-033 / CP-RF-095	UI-FIN-08	RN-FIN-10, RN-FIN-11	fin.fund, fin.fund_event, fin.capital_protection, buy.purchase_commitment, fin.journal_line	P	PENDIENTE	SIN EJECUTAR
+RF-096	M	A núcleo	A propuesta	P05	CA-FIN-034 / CP-RF-096	UI-FIN-02	RN-VEN-03, RN-VEN-04, RN-FIN-04	inv.price_version, fin.cost_component, core.policy_version	P	PENDIENTE	SIN EJECUTAR
+RF-097	M	A núcleo	A propuesta	P05	CA-FIN-035 / CP-RF-097	UI-FIN-02	RN-VEN-03, RN-VEN-04, RN-FIN-04, RN-FIN-09	inv.price_version, fin.cost_component, core.policy_version	P	PENDIENTE	SIN EJECUTAR
+RF-098	S	B ampliación	A propuesta	P05	CA-FIN-036 / CP-RF-098	UI-FIN-09	RN-VEN-04, RN-FIN-04, RN-FIN-12, RN-EST-04, RN-EST-06	fin.goal, stats.goal_observation, stats.metric_definition	P	PENDIENTE	SIN EJECUTAR
+RF-099	S	B ampliación	B ampliación	P05	CA-FIN-037 / CP-RF-099	UI-FIN-09	RN-VEN-04, RN-FIN-04, RN-FIN-12	fin.expense, sales.delivery_line, sales.delivery_cost, fin.cost_component	P	PENDIENTE	SIN EJECUTAR
+RF-100	M	A núcleo	A propuesta	P05	CA-FIN-038 / CP-RF-100	UI-FIN-08	RN-VEN-04, RN-FIN-04, RN-FIN-10, RN-FIN-11, RN-EST-04, RN-SEG-03	fin.fund_weight, fin.distribution, fin.fund_event	P	PENDIENTE	SIN EJECUTAR
+RF-101	M	A núcleo	A propuesta	P05	CA-FIN-039 / CP-RF-101	UI-FIN-02	RN-VEN-04, RN-FIN-04	inv.price_version, fin.cost_component, core.policy_version	P	PENDIENTE	SIN EJECUTAR
+RF-102	M	A núcleo	A propuesta	P05	CA-FIN-040 / CP-RF-102	UI-FIN-02	RN-VEN-04, RN-FIN-04	inv.price_version, fin.cost_component, core.policy_version	P	PENDIENTE	SIN EJECUTAR
+RF-103	M	A núcleo	A propuesta	P05	CA-FIN-041 / CP-RF-103	UI-FIN-02	RN-VEN-04, RN-FIN-04, RN-CRM-04	inv.price_version, fin.cost_component, core.policy_version	P	PENDIENTE	SIN EJECUTAR
+RF-104	M	A núcleo	A propuesta	P05	CA-FIN-042 / CP-RF-104	UI-FIN-05	RN-FIN-02, RN-FIN-09, RN-COM-04	inv.lot, inv.lot_cost_adjustment, buy.acquisition_charge, buy.acquisition_allocation, fin.journal_entry	P	PENDIENTE	SIN EJECUTAR
+RF-105	M	A núcleo	A propuesta	P05	CA-FIN-043 / CP-RF-105	UI-FIN-05	RN-FIN-02, RN-FIN-09, RN-COM-04	inv.lot, inv.lot_cost_adjustment, buy.acquisition_charge, buy.acquisition_allocation, fin.journal_entry	P	PENDIENTE	SIN EJECUTAR
+RF-106	M	A núcleo	A propuesta	P05	CA-FIN-044 / CP-RF-106	UI-FIN-02	RN-VEN-04, RN-FIN-03	fin.cost_rate, fin.cost_component, sales.production_task, core.policy_version	P	PENDIENTE	SIN EJECUTAR
+RF-107	M	A núcleo	A propuesta	P05	CA-FIN-045 / CP-RF-107	UI-FIN-05	RN-VEN-04, RN-FIN-03, RN-EST-03	sales.production_task, sales.work_log, fin.cost_rate, fin.cost_component	P	PENDIENTE	SIN EJECUTAR
+RF-108	S	B ampliación	B ampliación	P05	CA-FIN-046 / CP-RF-108	UI-FIN-05	RN-FIN-03	fin.cost_rate, fin.cost_component, sales.production_task, core.policy_version	C	PENDIENTE	SIN EJECUTAR
+RF-109	M	A núcleo	A propuesta	P05	CA-FIN-047 / CP-RF-109	UI-FIN-07	RN-FIN-03, RN-FIN-08	fin.asset, fin.depreciation, fin.maintenance, fin.expense, fin.cost_rate	P	PENDIENTE	SIN EJECUTAR
+RF-110	S	B ampliación	B ampliación	P05	CA-FIN-048 / CP-RF-110	UI-FIN-07	RN-FIN-03, RN-FIN-08	fin.asset, fin.depreciation, fin.maintenance, fin.expense, fin.cost_rate	P	PENDIENTE	SIN EJECUTAR
+RF-111	M	A núcleo	A propuesta	P05	CA-FIN-049 / CP-RF-111	UI-FIN-08	RN-FIN-10, RN-FIN-11, RN-EST-04	fin.fund, fin.fund_event, fin.capital_protection, buy.purchase_commitment, fin.journal_line	P	PENDIENTE	SIN EJECUTAR
+RF-112	M	A núcleo	A propuesta	P05	CA-FIN-050 / CP-RF-112	UI-FIN-08	RN-FIN-09, RN-FIN-10, RN-FIN-11, RN-EST-04	fin.fund_weight, fin.distribution, fin.fund_event	P	PENDIENTE	SIN EJECUTAR
+RF-113	M	A núcleo	A propuesta	P05	CA-FIN-051 / CP-RF-113	UI-FIN-03	RN-VEN-07, RN-FIN-10, RN-FIN-11, RN-COM-05, RN-EST-04	fin.fund, fin.fund_event, fin.capital_protection, buy.purchase_commitment, fin.journal_line	P	PENDIENTE	SIN EJECUTAR
+RF-114	M	A núcleo	A propuesta	P05	CA-FIN-052 / CP-RF-114	UI-FIN-04	RN-FIN-07, RN-FIN-08	fin.expense, fin.expense_category, fin.expense_schedule, core.file_link	P	PENDIENTE	SIN EJECUTAR
+RF-115	M	A núcleo	A propuesta	P05	CA-FIN-053 / CP-RF-115	UI-FIN-06	RN-FIN-01, RN-FIN-05, RN-FIN-06	fin.loan, fin.loan_payment_split, fin.obligation, fin.payment	P	PENDIENTE	SIN EJECUTAR
+RF-116	M	A núcleo	A propuesta	P05	CA-FIN-054 / CP-RF-116	UI-FIN-06	RN-FIN-01, RN-FIN-05, RN-FIN-06	fin.loan, fin.loan_payment_split, fin.obligation, fin.payment	P	PENDIENTE	SIN EJECUTAR
+RF-117	M	A núcleo	A propuesta	P05	CA-FIN-055 / CP-RF-117	UI-FIN-01	RN-TRA-03, RN-FIN-01, RN-FIN-05	fin.cash_close, fin.journal_entry, fin.journal_line, sec.audit_event	P	PENDIENTE	SIN EJECUTAR
+RF-118	M	A núcleo	A propuesta	P05	CA-FIN-056 / CP-RF-118	UI-FIN-01	RN-TRA-03, RN-FIN-01, RN-FIN-05, RN-SEG-03	fin.cash_close, fin.journal_entry, fin.journal_line, sec.audit_event	P	PENDIENTE	SIN EJECUTAR
+RF-119	M	A núcleo	A propuesta	P05	CA-FIN-057 / CP-RF-119	UI-FIN-04	RN-TRA-06, RN-FIN-07, RN-EST-07	fin.budget, fin.expense_category, fin.expense, core.alert	P	PENDIENTE	SIN EJECUTAR
+RF-120	M	A núcleo	A propuesta	P05	CA-FIN-058 / CP-RF-120	UI-FIN-04	RN-FIN-07	fin.budget, fin.expense_category, fin.expense, core.alert	C	PENDIENTE	SIN EJECUTAR
+RF-121	M	A núcleo	A propuesta	P05	CA-FIN-059 / CP-RF-121	UI-FIN-10	RN-FIN-07, RN-FIN-09	fin.tax_rule, fin.account, fin.journal_line	C	PENDIENTE	SIN EJECUTAR
+RF-122	M	A núcleo	A propuesta	P05	CA-FIN-060 / CP-RF-122	UI-FIN-10	RN-FIN-07, RN-FIN-09	fin.tax_rule, fin.account, fin.journal_line	C	PENDIENTE	SIN EJECUTAR
+RF-123	S	B ampliación	B ampliación	P05	CA-FIN-061 / CP-RF-123	UI-FIN-09	RN-FIN-12	fin.expense, sales.delivery_line, sales.delivery_cost, fin.cost_component	P	PENDIENTE	SIN EJECUTAR
+RF-124	S	B ampliación	B ampliación	P05	CA-FIN-062 / CP-RF-124	UI-FIN-09	RN-FIN-12	fin.expense, sales.delivery_line, sales.delivery_cost, fin.cost_component	P	PENDIENTE	SIN EJECUTAR
+RF-125	M	A núcleo	A propuesta	P05	CA-FIN-063 / CP-RF-125	UI-FIN-08	RN-FIN-10, RN-FIN-11, RN-COM-05, RN-EST-04, RN-SEG-03	fin.fund, fin.fund_event, fin.capital_protection, buy.purchase_commitment, fin.journal_line	P	PENDIENTE	SIN EJECUTAR
+RF-126	M	A núcleo	A propuesta	P02	CA-CRM-001 / CP-RF-126	UI-CRM-01	RN-CRM-01	crm.party, crm.party_identifier, crm.contact, crm.address, crm.customer, sec.privacy_request, sec.audit_event	P	PENDIENTE	SIN EJECUTAR
+RF-127	M	A núcleo	A propuesta	P02	CA-CRM-002 / CP-RF-127	UI-CRM-01	RN-CRM-01	crm.party, crm.party_identifier, crm.contact, crm.address, crm.customer, sec.privacy_request, sec.audit_event	P	PENDIENTE	SIN EJECUTAR
+RF-128	M	A núcleo	A propuesta	P02	CA-CRM-003 / CP-RF-128	UI-CRM-01	RN-CRM-01, RN-SEG-05	crm.party, crm.party_identifier, crm.contact, crm.address, crm.customer, sec.privacy_request, sec.audit_event	P	PENDIENTE	SIN EJECUTAR
+RF-129	M	A núcleo	A propuesta	P02	CA-CRM-004 / CP-RF-129	UI-CRM-01	RN-VEN-01, RN-CRM-01	sales.sale_order, sales.order_line, sales.delivery_line	P	PENDIENTE	SIN EJECUTAR
+RF-130	M	A núcleo	A propuesta	P02	CA-CRM-005 / CP-RF-130	UI-CRM-02	RN-VEN-07, RN-CRM-02, RN-EST-05	crm.segment_rule, crm.customer_segment, crm.customer, sales.delivery_line	P	PENDIENTE	SIN EJECUTAR
+RF-131	S	B ampliación	A propuesta	P02	CA-CRM-006 / CP-RF-131	UI-CRM-02	RN-CRM-02	crm.segment_rule, crm.customer_segment, crm.customer, sales.delivery_line	P	PENDIENTE	SIN EJECUTAR
+RF-132	S	B ampliación	A propuesta	P02	CA-CRM-007 / CP-RF-132	UI-CRM-02	RN-TRA-02, RN-VEN-04, RN-FIN-04, RN-CRM-04	crm.referral, crm.benefit, crm.customer, sales.delivery_line, fin.payment_application	P	PENDIENTE	SIN EJECUTAR
+RF-133	S	B ampliación	B ampliación	P02	CA-CRM-008 / CP-RF-133	UI-CRM-01	RN-VEN-05, RN-CRM-01	crm.customer_preference, core.file_link	P	PENDIENTE	SIN EJECUTAR
+RF-134	M	A núcleo	A propuesta	P02	CA-CRM-009 / CP-RF-134	UI-CRM-01	RN-TRA-03, RN-VEN-05, RN-CRM-01, RN-CRM-05	crm.interaction, sales.sale_order, sales.delivery_line, fin.payment_application, sales.warranty_case	P	PENDIENTE	SIN EJECUTAR
+RF-135	M	A núcleo	A propuesta	P02	CA-CRM-010 / CP-RF-135	UI-CRM-01	RN-INV-04, RN-VEN-09, RN-CRM-01	sales.warranty_case, sales.return_line, fin.refund, inv.stock_move, inv.waste_case	P	PENDIENTE	SIN EJECUTAR
+RF-136	M	A núcleo	A propuesta	P02	CA-CRM-011 / CP-RF-136	UI-CRM-02	RN-FIN-01, RN-CRM-05, RN-EST-02, RN-EST-05	sales.delivery_line, sales.delivery_cost, fin.cost_component, sales.order_line, inv.lot	P	PENDIENTE	SIN EJECUTAR
+RF-137	M	A núcleo	A propuesta	P02	CA-CRM-012 / CP-RF-137	UI-CRM-03	RN-INV-03, RN-VEN-03, RN-CRM-03	crm.credit_policy, crm.credit_commitment, fin.obligation, fin.payment_application	P	PENDIENTE	SIN EJECUTAR
+RF-138	M	A núcleo	A propuesta	P02	CA-CRM-013 / CP-RF-138	UI-CRM-03	RN-INV-03, RN-VEN-03, RN-VEN-08, RN-CRM-03	crm.credit_policy, crm.credit_commitment, fin.obligation, fin.payment_application	C	PENDIENTE	SIN EJECUTAR
+RF-139	S	B ampliación	B ampliación	P02	CA-CRM-014 / CP-RF-139	UI-CRM-04	RN-CRM-02, RN-EST-05	crm.customer, crm.interaction, crm.lost_sale, sales.quote, sales.sale_order	P	PENDIENTE	SIN EJECUTAR
+RF-140	S	B ampliación	B ampliación	P02	CA-CRM-015 / CP-RF-140	UI-CRM-04	RN-TRA-06, RN-VEN-06, RN-CRM-06, RN-EST-07	core.alert_rule, core.alert, core.job	P	PENDIENTE	SIN EJECUTAR
+RF-141	S	B ampliación	A propuesta	P02	CA-CRM-016 / CP-RF-141	UI-CRM-08	RN-TRA-05, RN-VEN-10, RN-CRM-06, RN-CAL-04	core.message_template, core.message_log, core.file_link, sales.order_line, fin.payment_application, sales.design_version	P	PENDIENTE	SIN EJECUTAR
+RF-142	C	C optimización	C optimización	P02	CA-CRM-017 / CP-RF-142	UI-CRM-04	RN-CRM-01, RN-CRM-06	crm.customer	P	PENDIENTE	SIN EJECUTAR
+RF-143	M	A núcleo	A propuesta	P02	CA-CRM-018 / CP-RF-143	UI-CRM-05	RN-CRM-06, RN-SEG-05	crm.consent_event, crm.party	P	PENDIENTE	SIN EJECUTAR
+RF-144	S	B ampliación	B ampliación	P02	CA-CRM-019 / CP-RF-144	UI-CRM-04	RN-CRM-05, RN-EST-05	crm.satisfaction, sales.sale_order	P	PENDIENTE	SIN EJECUTAR
+RF-145	S	B ampliación	A propuesta	P02	CA-CRM-020 / CP-RF-145	UI-CRM-06	RN-CRM-04	crm.referral, crm.benefit, crm.customer, sales.delivery_line, fin.payment_application	C	PENDIENTE	SIN EJECUTAR
+RF-146	S	B ampliación	A propuesta	P02	CA-CRM-021 / CP-RF-146	UI-CRM-02	RN-CRM-02	crm.segment_rule, crm.customer_segment, crm.customer, sales.delivery_line	P	PENDIENTE	SIN EJECUTAR
+RF-147	S	B ampliación	A propuesta	P02	CA-CRM-022 / CP-RF-147	UI-CRM-07	RN-TRA-05, RN-CRM-01, RN-EST-08	core.import_batch, core.import_row, core.export_run, core.file_object, sec.audit_event	P	PENDIENTE	SIN EJECUTAR
+RF-148	M	A núcleo	A propuesta	P02	CA-CRM-023 / CP-RF-148	UI-CRM-01	RN-CRM-01	crm.party, crm.party_identifier, crm.contact, crm.address, crm.customer, sec.privacy_request, sec.audit_event	P	PENDIENTE	SIN EJECUTAR
+RF-149	S	B ampliación	B ampliación	P02	CA-CRM-024 / CP-RF-149	UI-CRM-04	RN-CRM-01, RN-CRM-06	crm.interaction, sales.sale_order, sales.delivery_line, fin.payment_application, sales.warranty_case	P	PENDIENTE	SIN EJECUTAR
+RF-150	S	B ampliación	B ampliación	P02	CA-CRM-025 / CP-RF-150	UI-CRM-01	RN-CRM-01, RN-CRM-02	crm.customer_tag, crm.customer_tag_link	P	PENDIENTE	SIN EJECUTAR
+RF-151	S	B ampliación	B ampliación	P02	CA-CRM-026 / CP-RF-151	UI-CRM-01	RN-VEN-01, RN-CRM-01, RN-CRM-02	sales.channel, stats.sale_attribution, stats.campaign, crm.customer	P	PENDIENTE	SIN EJECUTAR
+RF-152	S	B ampliación	B ampliación	P02	CA-CRM-027 / CP-RF-152	UI-CRM-04	RN-CRM-01, RN-CRM-06	crm.customer, crm.interaction, crm.lost_sale, sales.quote, sales.sale_order	P	PENDIENTE	SIN EJECUTAR
+RF-153	S	B ampliación	B ampliación	P02	CA-CRM-028 / CP-RF-153	UI-CRM-04	RN-VEN-02, RN-CRM-05, RN-EST-05	crm.customer, crm.interaction, crm.lost_sale, sales.quote, sales.sale_order	P	PENDIENTE	SIN EJECUTAR
+RF-154	M	A núcleo	A propuesta	P02	CA-CRM-029 / CP-RF-154	UI-CRM-02	RN-TRA-03, RN-VEN-04, RN-CRM-04	sales.order_charge, sales.charge_allocation, sales.order_line, inv.price_version, sec.approval	P	PENDIENTE	SIN EJECUTAR
+RF-155	M	A núcleo	A propuesta	P02	CA-CRM-030 / CP-RF-155	UI-CRM-01	RN-CRM-01	crm.party, crm.party_identifier, crm.contact, crm.address, crm.customer, sec.privacy_request, sec.audit_event	P	PENDIENTE	SIN EJECUTAR
+RF-156	S	B ampliación	B ampliación	P02	CA-CRM-031 / CP-RF-156	UI-CRM-02	RN-CRM-05, RN-EST-05	sales.delivery_line, sales.delivery_cost, fin.cost_component, sales.order_line, inv.lot	P	PENDIENTE	SIN EJECUTAR
+RF-157	M	A núcleo	A propuesta	P02	CA-CRM-032 / CP-RF-157	UI-CRM-07	RN-CRM-01, RN-SEG-05	crm.party, crm.party_identifier, crm.contact, crm.address, crm.customer, sec.privacy_request, sec.audit_event	P	PENDIENTE	SIN EJECUTAR
+RF-158	M	A núcleo	A propuesta	P02	CA-CRM-033 / CP-RF-158	UI-CRM-05	RN-CRM-01, RN-CRM-06, RN-SEG-05	crm.consent_event, crm.party	P	PENDIENTE	SIN EJECUTAR
+RF-159	M	A núcleo	A propuesta	P02	CA-CRM-034 / CP-RF-159	UI-CRM-01	RN-CRM-01, RN-CRM-06, RN-SEG-02, RN-SEG-05	crm.party, crm.party_identifier, crm.contact, crm.address, crm.customer, sec.privacy_request, sec.audit_event	P	PENDIENTE	SIN EJECUTAR
+RF-160	M	A núcleo	A propuesta	P02	CA-CRM-035 / CP-RF-160	UI-CRM-01	RN-CRM-01, RN-SEG-05	crm.party, crm.party_identifier, crm.contact, crm.address, crm.customer, sec.privacy_request, sec.audit_event	P	PENDIENTE	SIN EJECUTAR
+RF-161	S	B ampliación	B ampliación	P02	CA-CRM-036 / CP-RF-161	UI-CRM-04	RN-VEN-09, RN-CRM-06	sales.warranty_case, sales.return_line, fin.refund, inv.stock_move, inv.waste_case	P	PENDIENTE	SIN EJECUTAR
+RF-162	S	A núcleo	A propuesta	P02	CA-CRM-037 / CP-RF-162	UI-CRM-02	RN-CRM-02, RN-CRM-05, RN-EST-05	crm.segment_rule, crm.customer_segment, crm.customer, sales.delivery_line	P	PENDIENTE	SIN EJECUTAR
+RF-163	M	A núcleo	A propuesta	P02	CA-CRM-038 / CP-RF-163	UI-CRM-03	RN-TRA-02, RN-INV-03, RN-VEN-03, RN-CRM-03, RN-SEG-03	crm.credit_policy, crm.credit_commitment, fin.obligation, fin.payment_application	C	PENDIENTE	SIN EJECUTAR
+RF-164	M	A núcleo	A propuesta	P02	CA-CRM-039 / CP-RF-164	UI-CRM-06	RN-CRM-04	crm.referral, crm.benefit, crm.customer, sales.delivery_line, fin.payment_application	P	PENDIENTE	SIN EJECUTAR
+RF-165	M	A núcleo	A propuesta	P02	CA-CRM-040 / CP-RF-165	UI-CRM-02	RN-TRA-02, RN-VEN-04, RN-FIN-04, RN-CRM-04	crm.referral, crm.benefit, crm.customer, sales.delivery_line, fin.payment_application	P	PENDIENTE	SIN EJECUTAR
+RF-166	M	A núcleo	A propuesta	P02	CA-CRM-041 / CP-RF-166	UI-CRM-07	RN-CRM-01	core.import_batch, core.import_row, core.export_run, core.file_object, sec.audit_event	P	PENDIENTE	SIN EJECUTAR
+RF-167	M	A núcleo	A propuesta	P02	CA-CRM-042 / CP-RF-167	UI-CRM-01	RN-TRA-03, RN-CRM-01, RN-SEG-05	crm.party, crm.party_identifier, crm.contact, crm.address, crm.customer, sec.privacy_request, sec.audit_event	P	PENDIENTE	SIN EJECUTAR
+RF-168	M	A núcleo	A propuesta	P02	CA-CRM-043 / CP-RF-168	UI-CRM-05	RN-CRM-01, RN-SEG-05	crm.party, crm.party_identifier, crm.contact, crm.address, crm.customer, sec.privacy_request, sec.audit_event	P	PENDIENTE	SIN EJECUTAR
+RF-169	M	A núcleo	A propuesta	P02	CA-CRM-044 / CP-RF-169	UI-CRM-08	RN-TRA-05, RN-VEN-02, RN-VEN-09, RN-VEN-10, RN-CRM-06	core.message_template, core.message_log, core.file_link, sales.order_line, fin.payment_application, sales.design_version	P	PENDIENTE	SIN EJECUTAR
+RF-170	M	A núcleo	A propuesta	P02	CA-CRM-045 / CP-RF-170	UI-CRM-08	RN-TRA-05, RN-VEN-02, RN-VEN-09, RN-VEN-10, RN-CRM-06	core.message_template, core.message_log, core.file_link, sales.order_line, fin.payment_application, sales.design_version	P	PENDIENTE	SIN EJECUTAR
+RF-171	M	A núcleo	A propuesta	P02	CA-CRM-046 / CP-RF-171	UI-CRM-08	RN-TRA-05, RN-VEN-02, RN-VEN-05, RN-VEN-09, RN-VEN-10, RN-CRM-06	core.message_template, core.message_log, core.file_link, sales.order_line, fin.payment_application, sales.design_version	P	PENDIENTE	SIN EJECUTAR
+RF-172	M	A núcleo	A propuesta	P02	CA-CRM-047 / CP-RF-172	UI-CRM-08	RN-TRA-05, RN-VEN-02, RN-VEN-06, RN-VEN-08, RN-VEN-09, RN-VEN-10, RN-CRM-06	core.message_template, core.message_log, core.file_link, sales.order_line, fin.payment_application, sales.design_version	P	PENDIENTE	SIN EJECUTAR
+RF-173	W	D futura	D futura	P02	CA-CRM-048 / CP-RF-173	UI-CRM-08	RN-TRA-05, RN-VEN-02, RN-VEN-08, RN-VEN-09, RN-VEN-10, RN-CRM-06, RN-CAL-04	core.message_template, core.message_log, core.file_link, sales.order_line, fin.payment_application, sales.design_version	P	PENDIENTE	SIN EJECUTAR
+RF-174	S	B ampliación	A propuesta	P02	CA-CRM-049 / CP-RF-174	UI-CRM-08	RN-TRA-05, RN-VEN-02, RN-VEN-09, RN-VEN-10, RN-CRM-06	core.message_template, core.message_log, core.file_link, sales.order_line, fin.payment_application, sales.design_version	P	PENDIENTE	SIN EJECUTAR
+RF-175	S	B ampliación	A propuesta	P02	CA-CRM-050 / CP-RF-175	UI-CRM-08	RN-TRA-05, RN-VEN-02, RN-VEN-09, RN-VEN-10, RN-CRM-06	core.message_template, core.message_log, core.file_link, sales.order_line, fin.payment_application, sales.design_version	P	PENDIENTE	SIN EJECUTAR
+RF-176	M	A núcleo	A propuesta	P02	CA-CRM-051 / CP-RF-176	UI-CRM-08	RN-TRA-05, RN-VEN-09, RN-VEN-10, RN-CRM-06	core.message_template, core.message_log, core.file_link, sales.order_line, fin.payment_application, sales.design_version	P	PENDIENTE	SIN EJECUTAR
+RF-177	S	B ampliación	B ampliación	P02	CA-CRM-052 / CP-RF-177	UI-CRM-08	RN-TRA-05, RN-VEN-05, RN-VEN-09, RN-VEN-10, RN-CRM-06	core.message_template, core.message_log, core.file_link, sales.order_line, fin.payment_application, sales.design_version	P	PENDIENTE	SIN EJECUTAR
+RF-178	M	A núcleo	A propuesta	P02	CA-CRM-053 / CP-RF-178	UI-CRM-08	RN-TRA-05, RN-VEN-06, RN-VEN-09, RN-VEN-10, RN-CRM-06	core.message_template, core.message_log, core.file_link, sales.order_line, fin.payment_application, sales.design_version	P	PENDIENTE	SIN EJECUTAR
+RF-179	M	A núcleo	A propuesta	P02	CA-CRM-054 / CP-RF-179	UI-CRM-08	RN-TRA-05, RN-VEN-09, RN-VEN-10, RN-CRM-06, RN-SEG-02	core.message_template, core.message_log, core.file_link, sales.order_line, fin.payment_application, sales.design_version	P	PENDIENTE	SIN EJECUTAR
+RF-180	M	A núcleo	A propuesta	P03	CA-COM-001 / CP-RF-180	UI-COM-01	RN-INV-01, RN-COM-01	buy.supplier, buy.supplier_category, buy.supplier_category_link, crm.party, crm.contact, crm.party_identifier	P	PENDIENTE	SIN EJECUTAR
+RF-181	M	A núcleo	A propuesta	P03	CA-COM-002 / CP-RF-181	UI-COM-01	RN-INV-01, RN-COM-01	buy.supplier, buy.supplier_category, buy.supplier_category_link, crm.party, crm.contact, crm.party_identifier	P	PENDIENTE	SIN EJECUTAR
+RF-182	M	A núcleo	A propuesta	P03	CA-COM-003 / CP-RF-182	UI-COM-01	RN-INV-01, RN-COM-01	buy.supplier, buy.supplier_category, buy.supplier_category_link, crm.party, crm.contact, crm.party_identifier	P	PENDIENTE	SIN EJECUTAR
+RF-183	S	B ampliación	B ampliación	P03	CA-COM-004 / CP-RF-183	UI-COM-01	RN-INV-01, RN-COM-01	buy.offer, buy.offer_tier, buy.supplier, inv.sku, core.fx_rate	P	PENDIENTE	SIN EJECUTAR
+RF-184	S	B ampliación	B ampliación	P03	CA-COM-005 / CP-RF-184	UI-COM-02	RN-COM-01	buy.offer, buy.offer_tier, buy.supplier, inv.sku, core.fx_rate	P	PENDIENTE	SIN EJECUTAR
+RF-185	M	A núcleo	A propuesta	P03	CA-COM-006 / CP-RF-185	UI-COM-03	RN-TRA-05, RN-COM-02, RN-COM-08, RN-UX-04	core.document_template, core.issued_document, core.file_object	P	PENDIENTE	SIN EJECUTAR
+RF-186	S	B ampliación	B ampliación	P03	CA-COM-007 / CP-RF-186	UI-COM-08	RN-TRA-05, RN-COM-02, RN-COM-08, RN-CAL-04	core.message_template, core.message_log, core.file_link, sales.order_line, fin.payment_application, sales.design_version	P	PENDIENTE	SIN EJECUTAR
+RF-187	M	A núcleo	A propuesta	P03	CA-COM-008 / CP-RF-187	UI-COM-02	RN-TRA-02, RN-COM-01, RN-COM-02, RN-COM-05	buy.offer, buy.offer_tier, buy.supplier, inv.sku, core.fx_rate	P	PENDIENTE	SIN EJECUTAR
+RF-188	M	A núcleo	A propuesta	P03	CA-COM-009 / CP-RF-188	UI-COM-03	RN-COM-02	buy.purchase_order, buy.purchase_line, buy.offer	P	PENDIENTE	SIN EJECUTAR
+RF-189	M	A núcleo	A propuesta	P03	CA-COM-010 / CP-RF-189	UI-COM-02	RN-FIN-09, RN-COM-04	core.currency, core.fx_rate, buy.acquisition_charge, buy.purchase_line	P	PENDIENTE	SIN EJECUTAR
+RF-190	M	A núcleo	A propuesta	P03	CA-COM-011 / CP-RF-190	UI-COM-02	RN-FIN-02, RN-FIN-09, RN-COM-04	core.currency, core.fx_rate, buy.acquisition_charge, buy.purchase_line	P	PENDIENTE	SIN EJECUTAR
+RF-191	M	A núcleo	A propuesta	P03	CA-COM-012 / CP-RF-191	UI-COM-07	RN-FIN-02, RN-FIN-09, RN-COM-04	inv.lot, inv.lot_cost_adjustment, buy.acquisition_charge, buy.acquisition_allocation, fin.journal_entry	P	PENDIENTE	SIN EJECUTAR
+RF-192	M	A núcleo	A propuesta	P03	CA-COM-013 / CP-RF-192	UI-COM-02	RN-COM-01, RN-COM-04	buy.purchase_order, buy.purchase_line, buy.offer	P	PENDIENTE	SIN EJECUTAR
+RF-193	M	A núcleo	A propuesta	P03	CA-COM-014 / CP-RF-193	UI-COM-04	RN-INV-02, RN-COM-02, RN-COM-03	buy.receipt, buy.receipt_line, inv.lot, inv.stock_move, fin.payment, core.operation	P	PENDIENTE	SIN EJECUTAR
+RF-194	M	A núcleo	A propuesta	P03	CA-COM-015 / CP-RF-194	UI-COM-04	RN-TRA-01, RN-INV-02, RN-COM-02, RN-COM-03	buy.receipt, buy.receipt_line, inv.lot, inv.stock_move, fin.payment, core.operation	P	PENDIENTE	SIN EJECUTAR
+RF-195	M	A núcleo	A propuesta	P03	CA-COM-016 / CP-RF-195	UI-COM-04	RN-INV-02, RN-INV-04, RN-COM-02, RN-COM-03	buy.claim, buy.claim_resolution, buy.receipt_line, inv.stock_move, fin.refund, core.file_link	P	PENDIENTE	SIN EJECUTAR
+RF-196	M	A núcleo	A propuesta	P03	CA-COM-017 / CP-RF-196	UI-COM-04	RN-TRA-05, RN-COM-01, RN-COM-02, RN-COM-03, RN-COM-08	core.file_object, core.file_link, buy.purchase_order	P	PENDIENTE	SIN EJECUTAR
+RF-197	S	B ampliación	B ampliación	P03	CA-COM-018 / CP-RF-197	UI-COM-05	RN-COM-01, RN-COM-07	buy.supplier_score, buy.supplier_score_item, buy.offer	C	PENDIENTE	SIN EJECUTAR
+RF-198	S	B ampliación	B ampliación	P03	CA-COM-019 / CP-RF-198	UI-COM-06	RN-INV-05, RN-COM-06, RN-COM-07	inv.sku_policy, inv.daily_stock, inv.lot_balance, buy.purchase_line, buy.receipt_line, inv.reservation, sales.delivery_line	C	PENDIENTE	SIN EJECUTAR
+RF-199	M	A núcleo	A propuesta	P03	CA-COM-020 / CP-RF-199	UI-COM-03	RN-TRA-02, RN-INV-05, RN-FIN-10, RN-COM-05, RN-COM-07, RN-SEG-03	buy.purchase_commitment, fin.fund_event, fin.capital_protection, fin.journal_line	P	PENDIENTE	SIN EJECUTAR
+RF-200	S	B ampliación	B ampliación	P03	CA-COM-021 / CP-RF-200	UI-COM-06	RN-INV-05, RN-COM-06, RN-COM-07, RN-EST-03, RN-EST-07	inv.sku_policy, inv.daily_stock, inv.lot_balance, buy.purchase_line, buy.receipt_line, inv.reservation, sales.delivery_line	P	PENDIENTE	SIN EJECUTAR
+RF-201	S	B ampliación	B ampliación	P03	CA-COM-022 / CP-RF-201	UI-COM-05	RN-INV-05, RN-COM-01, RN-COM-06, RN-COM-07	buy.supplier_score, buy.supplier_score_item, buy.offer	P	PENDIENTE	SIN EJECUTAR
+RF-202	M	A núcleo	A propuesta	P03	CA-COM-023 / CP-RF-202	UI-COM-01	RN-INV-01, RN-COM-01	buy.supplier, buy.supplier_category, buy.supplier_category_link, crm.party, crm.contact, crm.party_identifier	P	PENDIENTE	SIN EJECUTAR
+RF-203	S	B ampliación	B ampliación	P03	CA-COM-024 / CP-RF-203	UI-COM-02	RN-COM-01, RN-COM-08	buy.negotiation, buy.offer	P	PENDIENTE	SIN EJECUTAR
+RF-204	S	B ampliación	B ampliación	P03	CA-COM-025 / CP-RF-204	UI-COM-01	RN-TRA-03, RN-FIN-02, RN-COM-01, RN-COM-04	buy.offer, buy.offer_tier, buy.supplier, inv.sku, core.fx_rate	P	PENDIENTE	SIN EJECUTAR
+RF-205	M	A núcleo	A propuesta	P03	CA-COM-026 / CP-RF-205	UI-COM-03	RN-COM-01, RN-COM-02	buy.purchase_order, buy.purchase_line, buy.offer	P	PENDIENTE	SIN EJECUTAR
+RF-206	S	B ampliación	B ampliación	P03	CA-COM-027 / CP-RF-206	UI-COM-08	RN-TRA-05, RN-COM-08, RN-CAL-04	core.message_template, core.message_log, core.file_link, sales.order_line, fin.payment_application, sales.design_version	P	PENDIENTE	SIN EJECUTAR
+RF-207	S	B ampliación	B ampliación	P03	CA-COM-028 / CP-RF-207	UI-COM-08	RN-TRA-05, RN-COM-08, RN-CAL-04	core.message_template, core.message_log, core.file_link, sales.order_line, fin.payment_application, sales.design_version	P	PENDIENTE	SIN EJECUTAR
+RF-208	M	A núcleo	A propuesta	P03	CA-COM-029 / CP-RF-208	UI-COM-03	RN-INV-02, RN-COM-02, RN-COM-03	buy.purchase_order, buy.purchase_line, buy.offer	P	PENDIENTE	SIN EJECUTAR
+RF-209	M	A núcleo	A propuesta	P03	CA-COM-030 / CP-RF-209	UI-COM-04	RN-INV-04, RN-COM-03, RN-COM-08	buy.claim, buy.claim_resolution, buy.receipt_line, inv.stock_move, fin.refund, core.file_link	P	PENDIENTE	SIN EJECUTAR
+RF-210	M	A núcleo	A propuesta	P03	CA-COM-031 / CP-RF-210	UI-COM-04	RN-INV-02, RN-INV-04, RN-COM-03	buy.claim, buy.claim_resolution, buy.receipt_line, inv.stock_move, fin.refund, core.file_link	P	PENDIENTE	SIN EJECUTAR
+RF-211	S	B ampliación	B ampliación	P03	CA-COM-032 / CP-RF-211	UI-COM-05	RN-COM-07	buy.supplier_score, buy.supplier_score_item, buy.offer	C	PENDIENTE	SIN EJECUTAR
+RF-212	S	B ampliación	B ampliación	P03	CA-COM-033 / CP-RF-212	UI-COM-03	RN-TRA-06, RN-COM-02, RN-COM-07, RN-EST-07	core.alert_rule, core.alert, core.job	P	PENDIENTE	SIN EJECUTAR
+RF-213	S	B ampliación	B ampliación	P03	CA-COM-034 / CP-RF-213	UI-COM-07	RN-FIN-02, RN-COM-04	core.currency, core.fx_rate, buy.acquisition_charge, buy.purchase_line	C	PENDIENTE	SIN EJECUTAR
+RF-214	S	B ampliación	B ampliación	P03	CA-COM-035 / CP-RF-214	UI-COM-08	RN-TRA-05, RN-COM-08, RN-EST-08	core.import_batch, core.import_row, core.export_run, core.file_object, sec.audit_event	P	PENDIENTE	SIN EJECUTAR
+RF-215	M	A núcleo	A propuesta	P03	CA-COM-036 / CP-RF-215	UI-COM-03	RN-TRA-03, RN-COM-08, RN-SEG-05	sec.audit_event, buy.purchase_order, buy.purchase_line	P	PENDIENTE	SIN EJECUTAR
+RF-216	M	A núcleo	A propuesta	P03	CA-COM-037 / CP-RF-216	UI-COM-03	RN-COM-02	buy.purchase_order, buy.purchase_line, buy.offer	P	PENDIENTE	SIN EJECUTAR
+RF-217	S	B ampliación	B ampliación	P03	CA-COM-038 / CP-RF-217	UI-COM-06	RN-INV-05, RN-COM-06, RN-COM-07, RN-EST-03	inv.sku_policy, inv.daily_stock, inv.lot_balance, buy.purchase_line, buy.receipt_line, inv.reservation, sales.delivery_line	C	PENDIENTE	SIN EJECUTAR
+RF-218	M	A núcleo	A propuesta	P03	CA-COM-039 / CP-RF-218	UI-COM-01	RN-INV-01, RN-COM-01	buy.supplier, buy.supplier_category, buy.supplier_category_link, crm.party, crm.contact, crm.party_identifier	P	PENDIENTE	SIN EJECUTAR
+RF-219	S	B ampliación	A propuesta	P03	CA-COM-040 / CP-RF-219	UI-COM-02	RN-COM-01	buy.offer, buy.offer_tier, buy.supplier, inv.sku, core.fx_rate	P	PENDIENTE	SIN EJECUTAR
+RF-220	M	A núcleo	A propuesta	P03	CA-COM-041 / CP-RF-220	UI-COM-07	RN-TRA-03, RN-INV-02, RN-FIN-02, RN-FIN-09, RN-COM-03, RN-COM-04	inv.lot, inv.lot_cost_adjustment, buy.acquisition_charge, buy.acquisition_allocation, fin.journal_entry	P	PENDIENTE	SIN EJECUTAR
+RF-221	M	A núcleo	A propuesta	P03	CA-COM-042 / CP-RF-221	UI-COM-03	RN-FIN-10, RN-COM-05, RN-SEG-03	buy.purchase_commitment, fin.fund_event, fin.capital_protection, fin.journal_line	P	PENDIENTE	SIN EJECUTAR
+RF-222	M	A núcleo	A propuesta	P03	CA-COM-043 / CP-RF-222	UI-COM-04	RN-TRA-01, RN-COM-02, RN-COM-03	buy.receipt, buy.receipt_line, inv.lot, inv.stock_move, fin.payment, core.operation	P	PENDIENTE	SIN EJECUTAR
+RF-223	M	A núcleo	A propuesta	P03	CA-COM-044 / CP-RF-223	UI-COM-01	RN-COM-01	buy.supplier, buy.supplier_category, buy.supplier_category_link, crm.party, crm.contact, crm.party_identifier	P	PENDIENTE	SIN EJECUTAR
+RF-224	M	A núcleo	A propuesta	P06	CA-EST-001 / CP-RF-224	UI-EST-01	RN-FIN-01, RN-CRM-05, RN-EST-01, RN-EST-02, RN-CAL-02	stats.metric_definition, sales.delivery_line, sales.order_line, inv.daily_stock, fin.journal_line, core.event	P	PENDIENTE	SIN EJECUTAR
+RF-225	S	B ampliación	B ampliación	P06	CA-EST-002 / CP-RF-225	UI-EST-01	RN-EST-02, RN-EST-08, RN-UX-02, RN-CAL-01	ux.user_preference, stats.report_config	P	PENDIENTE	SIN EJECUTAR
+RF-226	M	A núcleo	A propuesta	P06	CA-EST-003 / CP-RF-226	UI-EST-01	RN-TRA-04, RN-EST-01	stats.metric_definition, sales.delivery_line, sales.order_line, inv.daily_stock, fin.journal_line, core.event	P	PENDIENTE	SIN EJECUTAR
+RF-227	M	A núcleo	A propuesta	P06	CA-EST-004 / CP-RF-227	UI-EST-01	RN-TRA-04, RN-EST-01	stats.metric_definition, sales.delivery_line, sales.order_line, inv.daily_stock, fin.journal_line, core.event	P	PENDIENTE	SIN EJECUTAR
+RF-228	S	B ampliación	B ampliación	P06	CA-EST-005 / CP-RF-228	UI-EST-02	RN-FIN-04, RN-CRM-02, RN-EST-02	stats.metric_definition, sales.delivery_line, sales.order_line, inv.daily_stock, fin.journal_line, core.event	P	PENDIENTE	SIN EJECUTAR
+RF-229	S	B ampliación	B ampliación	P06	CA-EST-006 / CP-RF-229	UI-EST-02	RN-EST-01, RN-EST-02	stats.metric_definition, sales.delivery_line, sales.order_line, inv.daily_stock, fin.journal_line, core.event	P	PENDIENTE	SIN EJECUTAR
+RF-230	S	B ampliación	B ampliación	P06	CA-EST-007 / CP-RF-230	UI-EST-02	RN-VEN-01, RN-VEN-04, RN-FIN-04, RN-EST-02	sales.order_charge, sales.charge_allocation, sales.order_line, inv.price_version, sec.approval	P	PENDIENTE	SIN EJECUTAR
+RF-231	S	B ampliación	B ampliación	P06	CA-EST-008 / CP-RF-231	UI-EST-02	RN-VEN-01, RN-FIN-04, RN-EST-02	stats.metric_definition, sales.delivery_line, sales.order_line, inv.daily_stock, fin.journal_line, core.event	P	PENDIENTE	SIN EJECUTAR
+RF-232	M	A núcleo	A propuesta	P06	CA-EST-009 / CP-RF-232	UI-EST-03	RN-VEN-07, RN-FIN-01, RN-FIN-05, RN-CRM-03, RN-EST-01, RN-EST-02, RN-EST-04	fin.journal_entry, fin.journal_line, fin.account, fin.payment, sales.delivery_line	P	PENDIENTE	SIN EJECUTAR
+RF-233	M	A núcleo	A propuesta	P06	CA-EST-010 / CP-RF-233	UI-EST-03	RN-FIN-10, RN-FIN-11, RN-EST-04	fin.fund, fin.fund_event, fin.capital_protection, buy.purchase_commitment, fin.journal_line	P	PENDIENTE	SIN EJECUTAR
+RF-234	M	A núcleo	A propuesta	P06	CA-EST-011 / CP-RF-234	UI-EST-03	RN-FIN-01, RN-FIN-05, RN-FIN-06, RN-FIN-08, RN-FIN-09, RN-EST-04	fin.journal_entry, fin.journal_line, fin.account, fin.payment, sales.delivery_line	P	PENDIENTE	SIN EJECUTAR
+RF-235	M	A núcleo	A propuesta	P06	CA-EST-012 / CP-RF-235	UI-EST-06	RN-FIN-12, RN-EST-04, RN-EST-06	fin.goal, stats.goal_observation, stats.metric_definition	P	PENDIENTE	SIN EJECUTAR
+RF-236	S	B ampliación	B ampliación	P06	CA-EST-013 / CP-RF-236	UI-EST-04	RN-INV-02, RN-INV-05, RN-FIN-02, RN-COM-06, RN-COM-07, RN-EST-03	stats.metric_definition, sales.delivery_line, sales.order_line, inv.daily_stock, fin.journal_line, core.event	P	PENDIENTE	SIN EJECUTAR
+RF-237	M	A núcleo	A propuesta	P06	CA-EST-014 / CP-RF-237	UI-EST-04	RN-INV-04, RN-EST-03	inv.waste_case, inv.waste_resolution, inv.stock_move, fin.journal_entry	P	PENDIENTE	SIN EJECUTAR
+RF-238	S	B ampliación	B ampliación	P06	CA-EST-015 / CP-RF-238	UI-EST-04	RN-FIN-03, RN-EST-03	sales.production_task, sales.work_log, fin.cost_rate, fin.cost_component	P	PENDIENTE	SIN EJECUTAR
+RF-239	S	B ampliación	B ampliación	P06	CA-EST-016 / CP-RF-239	UI-EST-05	RN-VEN-01, RN-CRM-02, RN-CRM-05, RN-EST-05	sales.channel, stats.sale_attribution, stats.campaign, crm.customer	P	PENDIENTE	SIN EJECUTAR
+RF-240	S	B ampliación	B ampliación	P06	CA-EST-017 / CP-RF-240	UI-EST-05	RN-CRM-05, RN-EST-05	stats.campaign_expense, stats.sale_attribution, stats.campaign, sales.delivery_line	P	PENDIENTE	SIN EJECUTAR
+RF-241	S	B ampliación	B ampliación	P06	CA-EST-018 / CP-RF-241	UI-EST-06	RN-EST-06	stats.forecast, stats.metric_definition, stats.report_snapshot	C	PENDIENTE	SIN EJECUTAR
+RF-242	S	B ampliación	B ampliación	P06	CA-EST-019 / CP-RF-242	UI-EST-07	RN-EST-08, RN-CAL-02	stats.report_config, stats.report_snapshot, core.job, core.issued_document	P	PENDIENTE	SIN EJECUTAR
+RF-243	S	B ampliación	B ampliación	P06	CA-EST-020 / CP-RF-243	UI-EST-07	RN-EST-08, RN-CAL-04	stats.report_config, stats.report_snapshot, core.job, core.issued_document	C	PENDIENTE	SIN EJECUTAR
+RF-244	S	B ampliación	B ampliación	P06	CA-EST-021 / CP-RF-244	UI-EST-07	RN-EST-08, RN-UX-02	stats.report_config, stats.report_snapshot, core.job, core.issued_document	C	PENDIENTE	SIN EJECUTAR
+RF-245	M	A núcleo	A propuesta	P06	CA-EST-022 / CP-RF-245	UI-EST-08	RN-TRA-06, RN-INV-05, RN-FIN-07, RN-EST-07	core.alert_rule, core.alert, core.job	P	PENDIENTE	SIN EJECUTAR
+RF-246	S	B ampliación	B ampliación	P06	CA-EST-023 / CP-RF-246	UI-EST-01	RN-EST-02, RN-EST-08, RN-UX-02, RN-CAL-01	ux.user_preference, stats.report_config	P	PENDIENTE	SIN EJECUTAR
+RF-247	M	A núcleo	A propuesta	P06	CA-EST-024 / CP-RF-247	UI-EST-01	RN-EST-01, RN-EST-02, RN-EST-08, RN-CAL-01, RN-CAL-02	ux.user_preference, stats.report_config	P	PENDIENTE	SIN EJECUTAR
+RF-248	M	A núcleo	A propuesta	P06	CA-EST-025 / CP-RF-248	UI-EST-01	RN-EST-01, RN-EST-02, RN-EST-08, RN-CAL-01	stats.metric_definition, sales.delivery_line, sales.order_line, inv.daily_stock, fin.journal_line, core.event	P	PENDIENTE	SIN EJECUTAR
+RF-249	S	B ampliación	B ampliación	P06	CA-EST-026 / CP-RF-249	UI-EST-02	RN-TRA-04, RN-EST-01, RN-EST-02, RN-CAL-01	stats.metric_definition, sales.delivery_line, sales.order_line, inv.daily_stock, fin.journal_line, core.event	P	PENDIENTE	SIN EJECUTAR
+RF-250	S	B ampliación	B ampliación	P06	CA-EST-027 / CP-RF-250	UI-EST-07	RN-TRA-05, RN-EST-08, RN-CAL-02	core.import_batch, core.import_row, core.export_run, core.file_object, sec.audit_event	C	PENDIENTE	SIN EJECUTAR
+RF-251	S	B ampliación	B ampliación	P06	CA-EST-028 / CP-RF-251	UI-EST-07	RN-EST-02, RN-EST-08, RN-CAL-01	ux.user_preference, stats.report_config	P	PENDIENTE	SIN EJECUTAR
+RF-252	M	A núcleo	A propuesta	P06	CA-EST-029 / CP-RF-252	UI-EST-01	RN-TRA-01, RN-EST-01, RN-EST-02, RN-CAL-02	stats.metric_definition, sales.delivery_line, sales.order_line, inv.daily_stock, fin.journal_line, core.event	P	PENDIENTE	SIN EJECUTAR
+RF-253	M	A núcleo	A propuesta	P06	CA-EST-030 / CP-RF-253	UI-EST-08	RN-TRA-06, RN-EST-07	core.alert_rule, core.alert, core.job	P	PENDIENTE	SIN EJECUTAR
+RF-254	M	A núcleo	A propuesta	P06	CA-EST-031 / CP-RF-254	UI-EST-08	RN-TRA-06, RN-INV-05, RN-EST-07	core.alert_rule, core.alert, core.job	P	PENDIENTE	SIN EJECUTAR
+RF-255	M	A núcleo	A propuesta	P06	CA-EST-032 / CP-RF-255	UI-EST-08	RN-TRA-06, RN-EST-07	core.alert_rule, core.alert, core.job	P	PENDIENTE	SIN EJECUTAR
+RF-256	S	B ampliación	B ampliación	P06	CA-EST-033 / CP-RF-256	UI-EST-03	RN-FIN-06, RN-FIN-08, RN-FIN-12, RN-EST-04	fin.capital_event, fin.goal, fin.journal_entry	P	PENDIENTE	SIN EJECUTAR
+RF-257	S	B ampliación	B ampliación	P06	CA-EST-034 / CP-RF-257	UI-EST-06	RN-FIN-12, RN-EST-04, RN-EST-06	fin.goal, stats.goal_observation, stats.metric_definition	P	PENDIENTE	SIN EJECUTAR
+RF-258	S	B ampliación	B ampliación	P06	CA-EST-035 / CP-RF-258	UI-EST-07	RN-EST-08, RN-UX-02	stats.report_config, stats.report_snapshot, core.job, core.issued_document	P	PENDIENTE	SIN EJECUTAR
+RF-259	M	A núcleo	A propuesta	P06	CA-EST-036 / CP-RF-259	UI-EST-07	RN-TRA-03, RN-EST-08	stats.report_config, stats.report_snapshot, core.job, core.issued_document	P	PENDIENTE	SIN EJECUTAR
+RF-260	M	A núcleo	A propuesta	P06	CA-EST-037 / CP-RF-260	UI-EST-07	RN-TRA-03, RN-TRA-04, RN-EST-01, RN-EST-08	stats.report_config, stats.report_snapshot, core.job, core.issued_document	P	PENDIENTE	SIN EJECUTAR
+RF-261	S	B ampliación	B ampliación	P06	CA-EST-038 / CP-RF-261	UI-EST-06	RN-FIN-12, RN-EST-01, RN-EST-04, RN-EST-06	stats.forecast, stats.metric_definition, stats.report_snapshot	P	PENDIENTE	SIN EJECUTAR
+RF-262	M	A núcleo	A propuesta	P06	CA-EST-039 / CP-RF-262	UI-EST-06	RN-EST-01, RN-EST-06, RN-EST-07	stats.forecast, stats.metric_definition, stats.report_snapshot	P	PENDIENTE	SIN EJECUTAR
+RF-263	S	B ampliación	B ampliación	P06	CA-EST-040 / CP-RF-263	UI-EST-05	RN-VEN-01, RN-CRM-05, RN-EST-01, RN-EST-05	sales.channel, stats.sale_attribution, stats.campaign, crm.customer	P	PENDIENTE	SIN EJECUTAR
+RF-264	M	A núcleo	A propuesta	P06	CA-EST-041 / CP-RF-264	UI-EST-03	RN-TRA-01, RN-VEN-07, RN-FIN-01, RN-EST-01, RN-EST-02	stats.metric_definition, sales.delivery_line, sales.order_line, inv.daily_stock, fin.journal_line, core.event	P	PENDIENTE	SIN EJECUTAR
+RF-265	S	B ampliación	B ampliación	P06	CA-EST-042 / CP-RF-265	UI-EST-03	RN-FIN-01, RN-FIN-03, RN-FIN-12, RN-EST-03	sales.delivery_line, sales.delivery_cost, fin.cost_component, sales.order_line, inv.lot	P	PENDIENTE	SIN EJECUTAR
+RF-266	M	A núcleo	A propuesta	P06	CA-EST-043 / CP-RF-266	UI-EST-01	RN-EST-01, RN-EST-08, RN-CAL-02	stats.metric_definition, sales.delivery_line, sales.order_line, inv.daily_stock, fin.journal_line, core.event	P	PENDIENTE	SIN EJECUTAR
+RF-267	M	A núcleo	A propuesta	P06	CA-EST-044 / CP-RF-267	UI-EST-01	RN-TRA-02, RN-EST-02, RN-EST-08, RN-SEG-02, RN-SEG-05	sec.permission, sec.role_permission, sec.user_permission, stats.report_snapshot	C	PENDIENTE	SIN EJECUTAR
+RF-268	M	A núcleo	A propuesta	P06	CA-EST-045 / CP-RF-268	UI-EST-03	RN-CRM-05, RN-EST-01, RN-EST-02, RN-EST-05, RN-EST-06, RN-EST-08	stats.metric_definition, sales.delivery_line, sales.order_line, inv.daily_stock, fin.journal_line, core.event	P	PENDIENTE	SIN EJECUTAR
+RF-269	M	A núcleo	A propuesta	P01	CA-SEG-001 / CP-RF-269	UI-SEG-02	RN-SEG-01, RN-UX-05	sec.app_user, sec.user_role	C	PENDIENTE	SIN EJECUTAR
+RF-270	M	A núcleo	A propuesta	P01	CA-SEG-002 / CP-RF-270	UI-SEG-02	RN-SEG-01, RN-SEG-02	sec.role, sec.permission, sec.role_permission, sec.user_role, sec.user_permission	P	PENDIENTE	SIN EJECUTAR
+RF-271	M	A núcleo	A propuesta	P01	CA-SEG-003 / CP-RF-271	UI-SEG-02	RN-TRA-02, RN-SEG-01, RN-SEG-02, RN-CAL-03	sec.role, sec.permission, sec.role_permission, sec.user_role, sec.user_permission	P	PENDIENTE	SIN EJECUTAR
+RF-272	M	A núcleo	A propuesta	P01	CA-SEG-004 / CP-RF-272	UI-SEG-01	RN-SEG-01, RN-CAL-03	sec.invitation, sec.access_request, sec.app_user	B	PENDIENTE	SIN EJECUTAR
+RF-273	M	A núcleo	A propuesta	P01	CA-SEG-005 / CP-RF-273	UI-SEG-01	RN-SEG-01, RN-SEG-04, RN-CAL-03	sec.app_user, sec.session, sec.recovery_code, sec.auth_event	B	PENDIENTE	SIN EJECUTAR
+RF-274	M	A núcleo	A propuesta	P01	CA-SEG-006 / CP-RF-274	UI-SEG-01	RN-SEG-01, RN-SEG-04, RN-CAL-03	sec.app_user, sec.session, sec.recovery_code, sec.auth_event	B	PENDIENTE	SIN EJECUTAR
+RF-275	M	A núcleo	A propuesta	P01	CA-SEG-007 / CP-RF-275	UI-SEG-01	RN-SEG-01, RN-SEG-04, RN-CAL-03	sec.app_user, sec.session, sec.recovery_code, sec.auth_event	B	PENDIENTE	SIN EJECUTAR
+RF-276	M	A núcleo	A propuesta	P01	CA-SEG-008 / CP-RF-276	UI-SEG-02	RN-TRA-02, RN-SEG-02, RN-CAL-03	sec.permission, sec.role_permission, sec.user_permission, stats.report_snapshot	P	PENDIENTE	SIN EJECUTAR
+RF-277	M	A núcleo	A propuesta	P01	CA-SEG-009 / CP-RF-277	UI-SEG-03	RN-TRA-02, RN-SEG-02, RN-SEG-03, RN-CAL-03	sec.approval, sec.reauth_proof, sec.authorization_limit, core.operation	P	PENDIENTE	SIN EJECUTAR
+RF-278	M	A núcleo	A propuesta	P01	CA-SEG-010 / CP-RF-278	UI-SEG-02	RN-TRA-02, RN-SEG-02, RN-SEG-03, RN-CAL-03	sec.approval, sec.reauth_proof, sec.authorization_limit, core.operation	P	PENDIENTE	SIN EJECUTAR
+RF-279	M	A núcleo	A propuesta	P01	CA-SEG-011 / CP-RF-279	UI-SEG-03	RN-TRA-02, RN-TRA-03, RN-SEG-03, RN-SEG-05, RN-CAL-03	sec.audit_event, sec.approval, core.alert, core.event	P	PENDIENTE	SIN EJECUTAR
+RF-280	M	A núcleo	A propuesta	P01	CA-SEG-012 / CP-RF-280	UI-SEG-05	RN-TRA-03, RN-SEG-03, RN-SEG-05, RN-CAL-03	sec.audit_event, sec.approval, core.alert, core.event	P	PENDIENTE	SIN EJECUTAR
+RF-281	M	A núcleo	A propuesta	P01	CA-SEG-013 / CP-RF-281	UI-SEG-05	RN-TRA-03, RN-TRA-06, RN-SEG-05, RN-CAL-03	sec.audit_event, sec.approval, core.alert, core.event	P	PENDIENTE	SIN EJECUTAR
+RF-282	M	A núcleo	A propuesta	P01	CA-SEG-014 / CP-RF-282	UI-SEG-05	RN-TRA-03, RN-TRA-05, RN-COM-08, RN-SEG-05, RN-UX-04, RN-CAL-03	core.import_batch, core.import_row, core.export_run, core.file_object, sec.audit_event	P	PENDIENTE	SIN EJECUTAR
+RF-283	M	A núcleo	A propuesta	P01	CA-SEG-015 / CP-RF-283	UI-SEG-06	RN-SEG-06, RN-CAL-03, RN-CAL-04	sec.backup_run, sec.restore_test, core.job, core.alert	B	PENDIENTE	SIN EJECUTAR
+RF-284	M	A núcleo	A propuesta	P01	CA-SEG-016 / CP-RF-284	UI-SEG-06	RN-SEG-06, RN-CAL-03, RN-CAL-04	sec.backup_run, sec.restore_test, core.job, core.alert	B	PENDIENTE	SIN EJECUTAR
+RF-285	M	A núcleo	A propuesta	P01	CA-SEG-017 / CP-RF-285	UI-SEG-06	RN-SEG-02, RN-SEG-06, RN-CAL-03, RN-CAL-04	sec.backup_run, sec.restore_test, core.job, core.alert	B	PENDIENTE	SIN EJECUTAR
+RF-286	M	A núcleo	A propuesta	P01	CA-SEG-018 / CP-RF-286	UI-SEG-06	RN-SEG-06, RN-CAL-03, RN-CAL-04	sec.backup_run, sec.restore_test, core.job, core.alert	B	PENDIENTE	SIN EJECUTAR
+RF-287	M	A núcleo	A propuesta	P01	CA-SEG-019 / CP-RF-287	UI-SEG-02	RN-CRM-01, RN-CRM-06, RN-SEG-05, RN-CAL-03	sec.privacy_request, crm.consent_event, sec.permission	P	PENDIENTE	SIN EJECUTAR
+RF-288	M	A núcleo	A propuesta	P01	CA-SEG-020 / CP-RF-288	UI-SEG-02	RN-SEG-01, RN-SEG-04, RN-CAL-03	sec.session, sec.app_user, sec.auth_event	B	PENDIENTE	SIN EJECUTAR
+RF-289	M	A núcleo	A propuesta	P01	CA-SEG-021 / CP-RF-289	UI-SEG-02	RN-TRA-02, RN-SEG-01, RN-SEG-02, RN-SEG-03, RN-UX-05	sec.app_user, sec.user_role	B	PENDIENTE	SIN EJECUTAR
+RF-290	M	A núcleo	A propuesta	P01	CA-SEG-022 / CP-RF-290	UI-SEG-01	RN-SEG-01, RN-SEG-04	sec.invitation, sec.access_request, sec.app_user	B	PENDIENTE	SIN EJECUTAR
+RF-291	M	A núcleo	A propuesta	P01	CA-SEG-023 / CP-RF-291	UI-SEG-01	RN-SEG-01, RN-SEG-04, RN-CAL-03	sec.app_user, sec.session, sec.recovery_code, sec.auth_event	B	PENDIENTE	SIN EJECUTAR
+RF-292	M	A núcleo	A propuesta	P01	CA-SEG-024 / CP-RF-292	UI-SEG-01	RN-SEG-04, RN-CAL-03	sec.auth_throttle, sec.auth_event	B	PENDIENTE	SIN EJECUTAR
+RF-293	M	A núcleo	A propuesta	P01	CA-SEG-025 / CP-RF-293	UI-SEG-04	RN-SEG-04, RN-SEG-05, RN-CAL-03	sec.auth_throttle, sec.auth_event	P	PENDIENTE	SIN EJECUTAR
+RF-294	M	A núcleo	A propuesta	P01	CA-SEG-026 / CP-RF-294	UI-SEG-04	RN-SEG-04, RN-CAL-03	sec.session, sec.app_user, sec.auth_event	B	PENDIENTE	SIN EJECUTAR
+RF-295	M	A núcleo	A propuesta	P01	CA-SEG-027 / CP-RF-295	UI-SEG-04	RN-SEG-04, RN-CAL-03	sec.session, sec.app_user, sec.auth_event	B	PENDIENTE	SIN EJECUTAR
+RF-296	M	A núcleo	A propuesta	P01	CA-SEG-028 / CP-RF-296	UI-SEG-02	RN-TRA-02, RN-SEG-02, RN-SEG-03, RN-CAL-03	sec.role, sec.permission, sec.role_permission, sec.user_role, sec.user_permission	P	PENDIENTE	SIN EJECUTAR
+RF-297	M	A núcleo	A propuesta	P01	CA-SEG-029 / CP-RF-297	UI-SEG-03	RN-TRA-02, RN-SEG-02, RN-SEG-03, RN-CAL-03	sec.approval, sec.reauth_proof, sec.authorization_limit, core.operation	P	PENDIENTE	SIN EJECUTAR
+RF-298	M	A núcleo	A propuesta	P01	CA-SEG-030 / CP-RF-298	UI-SEG-03	RN-TRA-01, RN-SEG-03, RN-CAL-03	core.operation, core.event	C	PENDIENTE	SIN EJECUTAR
+RF-299	M	A núcleo	A propuesta	P01	CA-SEG-031 / CP-RF-299	UI-SEG-06	RN-TRA-06, RN-SEG-06, RN-CAL-03	sec.backup_run, sec.restore_test, core.job, core.alert	B	PENDIENTE	SIN EJECUTAR
+RF-300	M	A núcleo	A propuesta	P01	CA-SEG-032 / CP-RF-300	UI-SEG-06	RN-SEG-06, RN-CAL-03	sec.backup_run, sec.restore_test, core.job, core.alert	B	PENDIENTE	SIN EJECUTAR
+RF-301	S	B ampliación	B ampliación	P01	CA-SEG-033 / CP-RF-301	UI-SEG-04	RN-SEG-04	sec.session, sec.app_user, sec.auth_event	P	PENDIENTE	SIN EJECUTAR
+RF-302	M	A núcleo	A propuesta	P01	CA-SEG-034 / CP-RF-302	UI-SEG-04	RN-SEG-04	sec.session, sec.app_user, sec.auth_event	C	PENDIENTE	SIN EJECUTAR
+RF-303	M	A núcleo	A propuesta	P01	CA-SEG-035 / CP-RF-303	UI-SEG-04	RN-SEG-04	sec.session, sec.app_user, sec.auth_event	B	PENDIENTE	SIN EJECUTAR
+RF-304	M	A núcleo	A propuesta	P01	CA-SEG-036 / CP-RF-304	UI-SEG-04	RN-SEG-04	sec.session, sec.app_user, sec.auth_event	B	PENDIENTE	SIN EJECUTAR
+RF-305	S	B ampliación	B ampliación	P01	CA-SEG-037 / CP-RF-305	UI-SEG-01	RN-SEG-01	sec.invitation, sec.access_request, sec.app_user	C	PENDIENTE	SIN EJECUTAR
+RF-306	M	A núcleo	A propuesta	P07	CA-UX-001 / CP-RF-306	UI-UX-01	RN-UX-01, RN-CAL-01	UI	P	PENDIENTE	SIN EJECUTAR
+RF-307	M	A núcleo	A propuesta	P07	CA-UX-002 / CP-RF-307	UI-UX-01	RN-UX-01, RN-CAL-01	UI	P	PENDIENTE	SIN EJECUTAR
+RF-308	S	A núcleo	A propuesta	P07	CA-UX-003 / CP-RF-308	UI-UX-02	RN-UX-01, RN-CAL-01	core.business, core.policy_version, core.file_object	P	PENDIENTE	SIN EJECUTAR
+RF-309	M	A núcleo	A propuesta	P07	CA-UX-004 / CP-RF-309	UI-UX-02	RN-UX-01, RN-UX-02, RN-CAL-01	ux.user_preference, ux.favorite, ux.recent_record	P	PENDIENTE	SIN EJECUTAR
+RF-310	M	A núcleo	A propuesta	P07	CA-UX-005 / CP-RF-310	UI-UX-01	RN-UX-01, RN-UX-02, RN-CAL-01	UI	P	PENDIENTE	SIN EJECUTAR
+RF-311	M	A núcleo	A propuesta	P07	CA-UX-006 / CP-RF-311	UI-UX-01	RN-UX-01, RN-CAL-01	UI	P	PENDIENTE	SIN EJECUTAR
+RF-312	M	A núcleo	A propuesta	P07	CA-UX-007 / CP-RF-312	UI-UX-03	RN-UX-03, RN-CAL-03, RN-CAL-04	UI	C	PENDIENTE	SIN EJECUTAR
+RF-313	M	A núcleo	A propuesta	P07	CA-UX-008 / CP-RF-313	UI-UX-03	RN-TRA-01, RN-SEG-04, RN-UX-03, RN-CAL-03	ux.draft, core.operation	C	PENDIENTE	SIN EJECUTAR
+RF-314	M	A núcleo	A propuesta	P07	CA-UX-009 / CP-RF-314	UI-UX-01	RN-SEG-02, RN-UX-02, RN-CAL-02, RN-CAL-03	sec.permission, sec.session	P	PENDIENTE	SIN EJECUTAR
+RF-315	S	B ampliación	B ampliación	P07	CA-UX-010 / CP-RF-315	UI-UX-01	RN-UX-02	ux.user_preference, ux.favorite, ux.recent_record	P	PENDIENTE	SIN EJECUTAR
+RF-316	M	A núcleo	A propuesta	P07	CA-UX-011 / CP-RF-316	UI-UX-03	RN-TRA-01, RN-UX-03	ux.draft, core.operation	C	PENDIENTE	SIN EJECUTAR
+RF-317	M	A núcleo	A propuesta	P07	CA-UX-012 / CP-RF-317	UI-UX-02	RN-EST-08, RN-UX-02, RN-UX-04, RN-CAL-01, RN-CAL-02	ux.user_preference, ux.favorite, ux.recent_record	P	PENDIENTE	SIN EJECUTAR
+RF-318	M	A núcleo	A propuesta	P07	CA-UX-013 / CP-RF-318	UI-UX-01	RN-TRA-06, RN-VEN-10, RN-CRM-06, RN-EST-07, RN-SEG-05, RN-UX-06	core.alert_rule, core.alert, core.job	P	PENDIENTE	SIN EJECUTAR
+RF-319	M	A núcleo	A propuesta	P07	CA-UX-014 / CP-RF-319	UI-UX-04	RN-UX-01, RN-UX-05	core.business, core.policy_version, core.file_object	P	PENDIENTE	SIN EJECUTAR
+RF-320	M	A núcleo	A propuesta	P07	CA-UX-015 / CP-RF-320	UI-UX-05	RN-TRA-05, RN-VEN-10, RN-COM-08, RN-UX-04	core.document_template, core.issued_document, core.file_object	C	PENDIENTE	SIN EJECUTAR
+RF-321	M	A núcleo	A propuesta	P07	CA-UX-016 / CP-RF-321	UI-UX-04	RN-TRA-04, RN-UX-01	core.business, core.policy_version, core.file_object	P	PENDIENTE	SIN EJECUTAR
+RF-322	M	A núcleo	A propuesta	P07	CA-UX-017 / CP-RF-322	UI-UX-04	RN-VEN-02, RN-VEN-10, RN-UX-04	core.number_counter, core.issued_document, sales.sale_order, sales.quote, buy.purchase_order	P	PENDIENTE	SIN EJECUTAR
+RF-323	S	B ampliación	B ampliación	P07	CA-UX-018 / CP-RF-323	UI-UX-06	RN-UX-01, RN-UX-06, RN-CAL-01	UI	P	PENDIENTE	SIN EJECUTAR
+RF-324	M	A núcleo	A propuesta	P07	CA-UX-019 / CP-RF-324	UI-UX-07	RN-UX-05	ENV	C	PENDIENTE	SIN EJECUTAR
+RF-325	M	A núcleo	A propuesta	P07	CA-UX-020 / CP-RF-325	UI-UX-07	RN-SEG-01, RN-UX-01, RN-UX-05	ux.setup_progress, core.business, core.operation	P	PENDIENTE	SIN EJECUTAR
+RF-326	S	B ampliación	A propuesta	P07	CA-UX-021 / CP-RF-326	UI-UX-02	RN-UX-02, RN-CAL-01	ux.user_preference, ux.favorite, ux.recent_record	P	PENDIENTE	SIN EJECUTAR
+RF-327	S	B ampliación	B ampliación	P07	CA-UX-022 / CP-RF-327	UI-UX-02	RN-EST-08, RN-UX-02, RN-CAL-01, RN-CAL-02	ux.user_preference, ux.favorite, ux.recent_record	P	PENDIENTE	SIN EJECUTAR
+RF-328	S	B ampliación	A propuesta	P07	CA-UX-023 / CP-RF-328	UI-UX-01	RN-EST-08, RN-UX-02, RN-CAL-01	ux.favorite	P	PENDIENTE	SIN EJECUTAR
+RF-329	S	B ampliación	B ampliación	P07	CA-UX-024 / CP-RF-329	UI-UX-01	RN-UX-02, RN-CAL-01	ux.recent_record	P	PENDIENTE	SIN EJECUTAR
+RF-330	S	B ampliación	B ampliación	P07	CA-UX-025 / CP-RF-330	UI-UX-01	RN-UX-02, RN-CAL-01	ux.user_preference, ux.favorite, ux.recent_record	P	PENDIENTE	SIN EJECUTAR
+RF-331	M	A núcleo	A propuesta	P07	CA-UX-026 / CP-RF-331	UI-UX-03	RN-UX-03, RN-UX-06	ux.draft, core.operation	P	PENDIENTE	SIN EJECUTAR
+RF-332	M	A núcleo	A propuesta	P07	CA-UX-027 / CP-RF-332	UI-UX-03	RN-SEG-04, RN-UX-03, RN-UX-06	ux.draft, core.operation	P	PENDIENTE	SIN EJECUTAR
+RF-333	M	A núcleo	A propuesta	P07	CA-UX-028 / CP-RF-333	UI-UX-03	RN-TRA-01, RN-UX-03, RN-UX-06, RN-CAL-03	core.operation, core.event	P	PENDIENTE	SIN EJECUTAR
+RF-334	M	A núcleo	A propuesta	P07	CA-UX-029 / CP-RF-334	UI-UX-05	RN-TRA-05, RN-VEN-10, RN-UX-04	core.document_template, core.issued_document, core.file_object	C	PENDIENTE	SIN EJECUTAR
+RF-335	M	A núcleo	A propuesta	P07	CA-UX-030 / CP-RF-335	UI-UX-05	RN-TRA-03, RN-TRA-05, RN-VEN-02, RN-VEN-10, RN-COM-08, RN-UX-04	core.document_template, core.issued_document, core.file_object	C	PENDIENTE	SIN EJECUTAR
+RF-336	S	B ampliación	B ampliación	P07	CA-UX-031 / CP-RF-336	UI-UX-05	RN-TRA-05, RN-VEN-10, RN-UX-04	core.document_template, core.issued_document, core.file_object	P	PENDIENTE	SIN EJECUTAR
+RF-337	M	A núcleo	A propuesta	P07	CA-UX-032 / CP-RF-337	UI-UX-08	RN-TRA-01, RN-TRA-02, RN-SEG-02, RN-SEG-03, RN-UX-04, RN-CAL-02	core.operation, sec.approval, sec.audit_event	P	PENDIENTE	SIN EJECUTAR
+RF-338	S	B ampliación	B ampliación	P07	CA-UX-033 / CP-RF-338	UI-UX-06	RN-SEG-06, RN-UX-03, RN-UX-06, RN-CAL-03, RN-CAL-04	ux.release_note	P	PENDIENTE	SIN EJECUTAR
+RF-339	M	A núcleo	A propuesta	P07	CA-UX-034 / CP-RF-339	UI-UX-02	RN-UX-02, RN-UX-05	ux.user_preference, ux.favorite, ux.recent_record	P	PENDIENTE	SIN EJECUTAR
+RF-340	M	A núcleo	A propuesta	P07	CA-UX-035 / CP-RF-340	UI-UX-07	RN-UX-05	ENV	C	PENDIENTE	SIN EJECUTAR
+RNF-001	M	A transversal	Transversal	P08 transversal	CA-RNF-001 / CP-RNF-001	UI-UX-01, UI-UX-02, UI-EST-01	RN-UX-01, RN-CAL-01	UI	P	PENDIENTE	SIN EJECUTAR
+RNF-002	M	A transversal	Transversal	P08 transversal	CA-RNF-002 / CP-RNF-002	UI-UX-01, UI-UX-02, UI-EST-01	RN-UX-01, RN-CAL-01	UI	P	PENDIENTE	SIN EJECUTAR
+RNF-003	M	A transversal	Transversal	P08 transversal	CA-RNF-003 / CP-RNF-003	UI-UX-01, UI-UX-02, UI-EST-01	RN-TRA-06, RN-EST-07, RN-UX-01, RN-CAL-01	UI	P	PENDIENTE	SIN EJECUTAR
+RNF-004	M	A transversal	Transversal	P08 transversal	CA-RNF-004 / CP-RNF-004	UI-UX-01, UI-UX-02, UI-EST-01	RN-UX-01, RN-CAL-01	UI	P	PENDIENTE	SIN EJECUTAR
+RNF-005	M	A transversal	Transversal	P08 transversal	CA-RNF-005 / CP-RNF-005	UI-UX-01, UI-UX-02, UI-EST-01	RN-UX-01, RN-UX-02, RN-CAL-01	UI	P	PENDIENTE	SIN EJECUTAR
+RNF-006	M	A transversal	Transversal	P08 transversal	CA-RNF-006 / CP-RNF-006	UI-UX-01, UI-UX-02, UI-EST-01	RN-UX-01, RN-CAL-01	UI	P	PENDIENTE	SIN EJECUTAR
+RNF-007	M	A transversal	Transversal	P08 transversal	CA-RNF-007 / CP-RNF-007	UI-UX-01, UI-UX-02, UI-EST-01	RN-UX-01, RN-CAL-01	UI	P	PENDIENTE	SIN EJECUTAR
+RNF-008	M	A transversal	Transversal	P08 transversal	CA-RNF-008 / CP-RNF-008	UI-UX-01, UI-UX-02, UI-EST-01	RN-EST-02, RN-EST-03, RN-EST-04, RN-EST-06, RN-EST-08, RN-UX-01, RN-CAL-01	UI	P	PENDIENTE	SIN EJECUTAR
+RNF-009	M	A transversal	Transversal	P08 transversal	CA-RNF-009 / CP-RNF-009	UI-UX-01, UI-UX-02, UI-EST-01	RN-UX-01, RN-CAL-01	UI	P	PENDIENTE	SIN EJECUTAR
+RNF-010	M	A transversal	Transversal	P08 transversal	CA-RNF-010 / CP-RNF-010	UI-UX-01, UI-UX-02, UI-EST-01	RN-TRA-04, RN-VEN-01, RN-UX-01, RN-CAL-01	core.business, core.currency	P	PENDIENTE	SIN EJECUTAR
+RNF-011	M	A transversal	Transversal	P08 transversal	CA-RNF-011 / CP-RNF-011	UI-SEG-01, UI-SEG-02, UI-SEG-03, UI-SEG-04, UI-SEG-05, UI-SEG-06, UI-UX-03	RN-SEG-01, RN-SEG-04, RN-CAL-03	AUTH, sec.app_user	C	PENDIENTE	SIN EJECUTAR
+RNF-012	M	A transversal	Transversal	P08 transversal	CA-RNF-012 / CP-RNF-012	UI-SEG-01, UI-SEG-02, UI-SEG-03, UI-SEG-04, UI-SEG-05, UI-SEG-06, UI-UX-03	RN-TRA-05, RN-SEG-01, RN-SEG-04, RN-UX-03, RN-CAL-03	INFRA, sec.auth_event	C	PENDIENTE	SIN EJECUTAR
+RNF-013	M	A transversal	Transversal	P08 transversal	CA-RNF-013 / CP-RNF-013	UI-SEG-01, UI-SEG-02, UI-SEG-03, UI-SEG-04, UI-SEG-05, UI-SEG-06, UI-UX-03	RN-TRA-02, RN-TRA-05, RN-TRA-06, RN-VEN-10, RN-CRM-01, RN-CRM-05, RN-CRM-06, RN-COM-01, RN-COM-08, RN-EST-02, RN-EST-04, RN-EST-05, RN-EST-07, RN-EST-08, RN-SEG-01, RN-SEG-02, RN-SEG-03, RN-SEG-04, RN-SEG-05, RN-UX-02, RN-UX-03, RN-UX-04, RN-CAL-03	sec.permission, sec.session, sec.user_permission	B	PENDIENTE	SIN EJECUTAR
+RNF-014	M	A transversal	Transversal	P08 transversal	CA-RNF-014 / CP-RNF-014	UI-SEG-01, UI-SEG-02, UI-SEG-03, UI-SEG-04, UI-SEG-05, UI-SEG-06, UI-UX-03	RN-TRA-02, RN-TRA-05, RN-SEG-01, RN-SEG-02, RN-SEG-04, RN-CAL-03	INFRA, sec.auth_event	P	PENDIENTE	SIN EJECUTAR
+RNF-015	M	A transversal	Transversal	P08 transversal	CA-RNF-015 / CP-RNF-015	UI-SEG-01, UI-SEG-02, UI-SEG-03, UI-SEG-04, UI-SEG-05, UI-SEG-06, UI-UX-03	RN-SEG-06, RN-CAL-03	sec.backup_run, sec.restore_test	B	PENDIENTE	SIN EJECUTAR
+RNF-016	M	A transversal	Transversal	P08 transversal	CA-RNF-016 / CP-RNF-016	UI-SEG-01, UI-SEG-02, UI-SEG-03, UI-SEG-04, UI-SEG-05, UI-SEG-06, UI-UX-03	RN-TRA-05, RN-VEN-05, RN-VEN-10, RN-CRM-01, RN-CRM-06, RN-COM-01, RN-COM-08, RN-EST-08, RN-SEG-02, RN-SEG-05, RN-UX-04, RN-CAL-03	core.file_object, core.file_link	B	PENDIENTE	SIN EJECUTAR
+RNF-017	M	A transversal	Transversal	P08 transversal	CA-RNF-017 / CP-RNF-017	UI-SEG-01, UI-SEG-02, UI-SEG-03, UI-SEG-04, UI-SEG-05, UI-SEG-06, UI-UX-03	RN-TRA-01, RN-TRA-02, RN-TRA-03, RN-INV-01, RN-INV-02, RN-INV-03, RN-INV-04, RN-INV-05, RN-VEN-01, RN-VEN-02, RN-VEN-03, RN-VEN-04, RN-VEN-05, RN-VEN-06, RN-VEN-07, RN-VEN-08, RN-VEN-09, RN-FIN-01, RN-FIN-02, RN-FIN-03, RN-FIN-04, RN-FIN-05, RN-FIN-06, RN-FIN-07, RN-FIN-08, RN-FIN-09, RN-FIN-10, RN-FIN-11, RN-FIN-12, RN-CRM-02, RN-CRM-03, RN-CRM-04, RN-CRM-05, RN-COM-01, RN-COM-02, RN-COM-03, RN-COM-04, RN-COM-05, RN-COM-06, RN-COM-07, RN-EST-01, RN-EST-02, RN-EST-03, RN-EST-04, RN-EST-05, RN-EST-06, RN-SEG-03, RN-SEG-06, RN-UX-04, RN-CAL-03	core.operation, inv.stock_move, fin.journal_entry, fin.journal_line	C	PENDIENTE	SIN EJECUTAR
+RNF-018	M	A transversal	Transversal	P08 transversal	CA-RNF-018 / CP-RNF-018	UI-SEG-01, UI-SEG-02, UI-SEG-03, UI-SEG-04, UI-SEG-05, UI-SEG-06, UI-UX-03	RN-TRA-03, RN-INV-04, RN-VEN-09, RN-VEN-10, RN-FIN-05, RN-FIN-11, RN-CRM-01, RN-CRM-06, RN-COM-08, RN-EST-08, RN-SEG-02, RN-SEG-03, RN-SEG-05, RN-SEG-06, RN-UX-04, RN-CAL-03	sec.audit_event	C	PENDIENTE	SIN EJECUTAR
+RNF-019	M	A transversal	Transversal	P08 transversal	CA-RNF-019 / CP-RNF-019	UI-SEG-01, UI-SEG-02, UI-SEG-03, UI-SEG-04, UI-SEG-05, UI-SEG-06, UI-UX-03	RN-SEG-05, RN-SEG-06, RN-UX-03, RN-UX-05, RN-CAL-03	ENV	B	PENDIENTE	SIN EJECUTAR
+RNF-020	M	A transversal	Transversal	P08 transversal	CA-RNF-020 / CP-RNF-020	UI-SEG-01, UI-SEG-02, UI-SEG-03, UI-SEG-04, UI-SEG-05, UI-SEG-06, UI-UX-03	RN-TRA-05, RN-VEN-08, RN-SEG-01, RN-SEG-04, RN-SEG-05, RN-SEG-06, RN-CAL-03	INFRA, sec.auth_event	P	PENDIENTE	SIN EJECUTAR
+RNF-021	M	A transversal	Transversal	P08 transversal	CA-RNF-021 / CP-RNF-021	UI-UX-01, UI-UX-02, UI-EST-01	RN-UX-01, RN-UX-02, RN-CAL-01	UI	P	PENDIENTE	SIN EJECUTAR
+RNF-022	M	A transversal	Transversal	P08 transversal	CA-RNF-022 / CP-RNF-022	UI-UX-01, UI-UX-02, UI-EST-01	RN-UX-01, RN-UX-02, RN-CAL-01	UI	P	PENDIENTE	SIN EJECUTAR
+RNF-023	M	A transversal	Transversal	P08 transversal	CA-RNF-023 / CP-RNF-023	UI-UX-01, UI-UX-02, UI-EST-01	RN-UX-01, RN-UX-02, RN-CAL-01	UI	P	PENDIENTE	SIN EJECUTAR
+RNF-024	M	A transversal	Transversal	P08 transversal	CA-RNF-024 / CP-RNF-024	UI-UX-01, UI-UX-02, UI-EST-01	RN-UX-01, RN-UX-02, RN-CAL-01	UI	P	PENDIENTE	SIN EJECUTAR
+RNF-025	M	A transversal	Transversal	P08 transversal	CA-RNF-025 / CP-RNF-025	UI-UX-01, UI-UX-02, UI-EST-01	RN-UX-01, RN-CAL-01	UI	P	PENDIENTE	SIN EJECUTAR
+RNF-026	M	A transversal	Transversal	P08 transversal	CA-RNF-026 / CP-RNF-026	UI-UX-01, UI-UX-02, UI-EST-01	RN-UX-01, RN-CAL-01	UI	P	PENDIENTE	SIN EJECUTAR
+RNF-027	M	A transversal	Transversal	P08 transversal	CA-RNF-027 / CP-RNF-027	UI-CAL-01, UI-UX-01, UI-EST-07, UI-INV-01	RN-CAL-02	ops.verification_run, ops.resource_sample	B	PENDIENTE	SIN EJECUTAR
+RNF-028	M	A transversal	Transversal	P08 transversal	CA-RNF-028 / CP-RNF-028	UI-CAL-01, UI-UX-01, UI-EST-07, UI-INV-01	RN-CAL-02	ops.verification_run, ops.resource_sample	B	PENDIENTE	SIN EJECUTAR
+RNF-029	M	A transversal	Transversal	P08 transversal	CA-RNF-029 / CP-RNF-029	UI-CAL-01, UI-UX-01, UI-EST-07, UI-INV-01	RN-UX-02, RN-CAL-02	ops.verification_run, ops.resource_sample	P	PENDIENTE	SIN EJECUTAR
+RNF-030	M	A transversal	Transversal	P08 transversal	CA-RNF-030 / CP-RNF-030	UI-UX-03, UI-VEN-02, UI-COM-04, UI-FIN-01	RN-UX-06, RN-CAL-03	ux.draft, core.operation	P	PENDIENTE	SIN EJECUTAR
+RNF-031	M	A transversal	Transversal	P08 transversal	CA-RNF-031 / CP-RNF-031	UI-UX-03, UI-VEN-02, UI-COM-04, UI-FIN-01	RN-UX-03, RN-CAL-03	ux.draft, core.operation	P	PENDIENTE	SIN EJECUTAR
+RNF-032	M	A transversal	Transversal	P08 transversal	CA-RNF-032 / CP-RNF-032	UI-UX-03, UI-VEN-02, UI-COM-04, UI-FIN-01	RN-TRA-01, RN-INV-02, RN-INV-03, RN-VEN-02, RN-VEN-07, RN-VEN-08, RN-FIN-05, RN-CRM-03, RN-CRM-04, RN-COM-02, RN-COM-03, RN-EST-01, RN-SEG-03, RN-UX-03, RN-UX-04, RN-UX-05, RN-CAL-03	core.operation, inv.stock_move, fin.journal_entry, fin.journal_line	P	PENDIENTE	SIN EJECUTAR
+RNF-033	M	A transversal	Transversal	P08 transversal	CA-RNF-033 / CP-RNF-033	UI-UX-01, UI-UX-02, UI-EST-01	RN-UX-01, RN-UX-02, RN-CAL-01	UI	P	PENDIENTE	SIN EJECUTAR
+RNF-034	M	A transversal	Transversal	P08 transversal	CA-RNF-034 / CP-RNF-034	UI-CAL-01, UI-UX-06	RN-UX-06, RN-CAL-02, RN-CAL-03	ops.verification_run, ux.release_note	P	PENDIENTE	SIN EJECUTAR
+RNF-035	M	A transversal	Transversal	P08 transversal	CA-RNF-035 / CP-RNF-035	UI-CAL-01, UI-UX-01, UI-EST-07, UI-INV-01	RN-CAL-02	ops.verification_run, ops.resource_sample	B	PENDIENTE	SIN EJECUTAR
+RNF-036	M	A transversal	Transversal	P08 transversal	CA-RNF-036 / CP-RNF-036	UI-CAL-01, UI-UX-06	RN-TRA-03, RN-UX-06, RN-CAL-03	ops.verification_run, ux.release_note	P	PENDIENTE	SIN EJECUTAR
+RNF-037	M	A transversal	Transversal	P08 transversal	CA-RNF-037 / CP-RNF-037	UI-CAL-01, UI-UX-06	RN-UX-06, RN-CAL-03	ops.verification_run, ux.release_note	C	PENDIENTE	SIN EJECUTAR
+RNF-038	M	A transversal	Transversal	P08 transversal	CA-RNF-038 / CP-RNF-038	UI-CAL-01, UI-UX-06	RN-SEG-06, RN-UX-03, RN-UX-06, RN-CAL-03	ops.verification_run, ux.release_note	P	PENDIENTE	SIN EJECUTAR
+RNF-039	M	A transversal	Transversal	P08 transversal	CA-RNF-039 / CP-RNF-039	UI-CAL-01, UI-UX-01, UI-EST-07, UI-INV-01	RN-TRA-05, RN-UX-06, RN-CAL-02	core.file_object, core.file_link	C	PENDIENTE	SIN EJECUTAR
+RNF-040	M	A transversal	Transversal	P08 transversal	CA-RNF-040 / CP-RNF-040	UI-UX-01, UI-UX-02, UI-EST-01	RN-TRA-06, RN-EST-07, RN-UX-03, RN-UX-06, RN-CAL-02	UI	P	PENDIENTE	SIN EJECUTAR
+RNF-041	M	A transversal	Transversal	P08 transversal	CA-RNF-041 / CP-RNF-041	UI-CAL-01, UI-UX-06	RN-CAL-04	ops.license_record, ops.resource_sample	P	PENDIENTE	SIN EJECUTAR
+RNF-042	M	A transversal	Transversal	P08 transversal	CA-RNF-042 / CP-RNF-042	UI-CAL-01, UI-UX-06	RN-CAL-04	ops.license_record, ops.resource_sample	P	PENDIENTE	SIN EJECUTAR
+RNF-043	M	A transversal	Transversal	P08 transversal	CA-RNF-043 / CP-RNF-043	UI-CAL-01, UI-UX-06	RN-CAL-04	ops.license_record, ops.resource_sample	B	PENDIENTE	SIN EJECUTAR
+RNF-044	M	A transversal	Transversal	P08 transversal	CA-RNF-044 / CP-RNF-044	UI-CAL-01, UI-UX-06	RN-CAL-04	ops.license_record, ops.resource_sample	C	PENDIENTE	SIN EJECUTAR
+RNF-045	M	A transversal	Transversal	P08 transversal	CA-RNF-045 / CP-RNF-045	UI-CAL-01, UI-UX-06	RN-CAL-04	sec.backup_run, sec.restore_test, core.export_run	B	PENDIENTE	SIN EJECUTAR
+RNF-046	M	A transversal	Transversal	P08 transversal	CA-RNF-046 / CP-RNF-046	UI-CAL-01, UI-UX-06	RN-CAL-04	ops.resource_sample, core.alert	C	PENDIENTE	SIN EJECUTAR
+RNF-047	M	A transversal	Transversal	P08 transversal	CA-RNF-047 / CP-RNF-047	UI-CAL-01, UI-UX-06	RN-CAL-04	ops.license_record, ops.resource_sample	P	PENDIENTE	SIN EJECUTAR
+RNF-048	M	A transversal	Transversal	P08 transversal	CA-RNF-048 / CP-RNF-048	UI-CAL-01, UI-UX-06	RN-CAL-04	ops.license_record, ops.resource_sample	C	PENDIENTE	SIN EJECUTAR
+RNF-049	M	A transversal	Transversal	P08 transversal	CA-RNF-049 / CP-RNF-049	UI-CAL-01, UI-UX-06	RN-CAL-04	ops.license_record, ops.resource_sample	B	PENDIENTE	SIN EJECUTAR
+RNF-050	M	A transversal	Transversal	P08 transversal	CA-RNF-050 / CP-RNF-050	UI-CAL-01, UI-UX-01, UI-EST-07, UI-INV-01	RN-CAL-02, RN-CAL-04	ops.verification_run, ops.resource_sample	C	PENDIENTE	SIN EJECUTAR

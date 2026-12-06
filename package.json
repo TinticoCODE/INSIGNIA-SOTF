@@ -1,0 +1,19 @@
+{
+  "name": "insignia-erp",
+  "version": "0.0.0",
+  "private": true,
+  "engines": {
+    "node": "22.23.5",
+    "npm": "10.9.9"
+  },
+  "scripts": {
+    "verify:trace": "node ops/scripts/trace.mjs",
+    "verify:licenses": "node ops/scripts/licenses.mjs",
+    "test:unit": "cd tests/unit && node --test --test-reporter=spec",
+    "ci:local": "npm run verify:trace && npm run verify:licenses && npm run test:db",
+    "test:db": "node supabase/tests/session.test.mjs"
+  },
+  "devDependencies": {
+    "@electric-sql/pglite": "0.4.3"
+  }
+}

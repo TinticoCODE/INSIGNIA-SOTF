@@ -1,0 +1,17 @@
+Ref	Origen	Destino	Ambos en A	Contrato o decisión
+DEP-042	RF-033	RF-043	Sí	sales.quote, sales.quote_line, core.issued_document
+DEP-062	RF-130	RF-131	Sí	crm.segment_rule, crm.customer_segment, crm.customer, sales.delivery_line
+DEP-063	RF-130	RF-146	Sí	crm.segment_rule, crm.customer_segment, crm.customer, sales.delivery_line
+DEP-070	RF-164	RF-145	Sí	crm.referral, crm.benefit, crm.customer, sales.delivery_line, fin.payment_application
+DEP-073	RF-166	RF-147	Sí	core.import_batch, core.import_row, core.export_run, core.file_object, sec.audit_event
+DEP-074	RF-169	RF-174	Sí	core.message_template, core.message_log, core.file_link, sales.order_line, fin.payment_application, sales.design_version
+DEP-076	RF-176	RF-141	Sí	core.message_template, core.message_log, core.file_link, sales.order_line, fin.payment_application, sales.design_version
+DEP-077	RF-176	RF-174	Sí	core.message_template, core.message_log, core.file_link, sales.order_line, fin.payment_application, sales.design_version
+DEP-078	RF-176	RF-175	Sí	core.message_template, core.message_log, core.file_link, sales.order_line, fin.payment_application, sales.design_version
+DEP-086	RF-205	RF-219	Sí	buy.offer, buy.offer_tier, buy.supplier, inv.sku, core.fx_rate
+DEP-088	RF-235	RF-098	Sí	fin.goal, stats.goal_observation, stats.metric_definition
+DEP-102	RF-309	RF-326	Sí	ux.user_preference, ux.favorite, ux.recent_record
+DEP-107	RF-320	RF-014	Sí	sales.quote, sales.quote_line, core.issued_document
+DEP-114	RF-339	RF-328	Sí	ux.favorite
+N5	RF-098	RF-069	Sí	Metas de recuperación expresas en ficha RF-098; usar recuperación efectiva validada, no utilidad ni caja; adelantar RF-069.
+N5	RF-145	RF-132	Sí	Ficha y CA exigen beneficio elegible con margen y anticipo; adelantar RF-132; bloquear recompensa sin piso real.
