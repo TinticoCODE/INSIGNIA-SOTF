@@ -104,3 +104,4 @@ textarea { resize: vertical; font: inherit; padding: .6rem; border: 1px solid va
 .overview-grid dt { font-weight: 600; }
 .overview-grid dd { margin: .2rem 0; font-size: 1.85rem; font-weight: 700; font-variant-numeric: tabular-nums; }
 .overview-grid small { color: var(--muted); }
+.offer-tier { display: grid; gap: .65rem; border: 1px solid var(--border); border-radius: .55rem; padding: .7rem; min-width: 0; }

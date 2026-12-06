@@ -4,6 +4,8 @@ type Category = { id: string; name: string; kind: Kind };
 type Variant = { id: string; code: string; unit: string; color: string | null; material: string | null };
 type Product = { id: string; name: string; description: string | null; categoryId: string; variants: Variant[] };
 type Person = { id: string; name: string; party_type: string; country_code: string; contact: { phone: string | null; email: string | null }; currency: string | null };
+type DemoOffer = { id: string; supplierId: string; skuId: string; quotedAt: string; expiry: string | null;
+  minimum: string; available: string | null; leadDays: number | null; tiers: { minimum: string; price: string }[] };
 type Lot = { id: string; sku: string; code: string; balance: bigint };
 type Move = { id: string; sku: string; lot: string; quantity: string; from_state: 'available' | null; to_state: 'available' | null; occurred_at: string };
 
@@ -22,7 +24,12 @@ const products: Product[] = [{
   categoryId: 'demo-merchandise',
   variants: [{ id: 'demo-sku', code: 'DEMO-VASO', color: 'Negro', material: 'Acero', unit: 'unidad' }],
 }];
-const directories: Record<Directory, Person[]> = { customer: [], supplier: [] };
+const directories: Record<Directory, Person[]> = {
+  customer: [],
+  supplier: [{ id: 'demo-supplier', name: 'Proveedor de muestra', party_type: 'company',
+    country_code: 'CO', contact: { email: null, phone: null }, currency: 'COP' }],
+};
+const offers: DemoOffer[] = [];
 const lots: Lot[] = [];
 const moves: Move[] = [];
 const operations = new Map<string, { fingerprint: string; result: object }>();
@@ -155,6 +162,53 @@ export function demoRequest(path: string, input: Record<string, unknown>) {
           occurred_at: new Date().toISOString() };
         moves.unshift(move);
         return { id: move.id, lot_id: lot.id, quantity };
+      });
+    case 'purchase_offer_catalog': {
+      const amount = BigInt(required(input.quantity_text));
+      const skus = products.flatMap((product) => product.variants.map((variant) => ({ id: variant.id, code: variant.code, name: product.name })));
+      const suppliers = directories.supplier.map(({ id, name, currency }) => ({ id, name, currency }));
+      const filtered = offers.flatMap((offer) => {
+        const supplier = suppliers.find(({ id }) => id === offer.supplierId);
+        const sku = skus.find(({ id }) => id === offer.skuId);
+        if (!supplier || !sku || !matches(supplier.name + ' ' + sku.code, query)) return [];
+        const status = !offer.expiry ? 'unverified' :
+          Date.parse(offer.expiry) <= Date.now() ? 'expired' :
+          amount < BigInt(offer.minimum) ? 'below_moq' :
+          offer.available !== null && amount > BigInt(offer.available) ? 'insufficient' : 'eligible';
+        const tier = [...offer.tiers].reverse().find(({ minimum }) => BigInt(minimum) <= amount);
+        return [{ id: offer.id, supplier: supplier.name, sku: sku.code, currency: supplier.currency,
+          quoted_at: offer.quotedAt, valid_until: offer.expiry, moq: offer.minimum, available_qty: offer.available,
+          lead_days: offer.leadDays, unit_price: status === 'eligible' ? tier?.price ?? null : null, status }];
+      });
+      const result = page(filtered, input);
+      return { offers: result.selected, has_more: result.has_more, suppliers, skus, can_create: true, show_cost: true };
+    }
+    case 'create_purchase_offer':
+      return record(command, input, () => {
+        const supplier = directories.supplier.find(({ id }) => id === input.supplier_id);
+        const sku = products.flatMap((product) => product.variants).find(({ id }) => id === input.sku_id);
+        const minimum = required(input.moq_text);
+        const available = optional(input.available_text);
+        const date = optional(input.valid_through);
+        const leadDays = typeof input.lead_days === 'number' ? input.lead_days : null;
+        const rawTiers = input.tiers;
+        if (!supplier || !sku || !Array.isArray(rawTiers) || rawTiers.length < 1 || rawTiers.length > 20
+          || !/^[1-9][0-9]{0,11}$/.test(minimum) || (available !== null && !/^(0|[1-9][0-9]{0,11})$/.test(available))
+          || (leadDays !== null && (!Number.isInteger(leadDays) || leadDays < 0 || leadDays > 3650))) throw new DemoError(400);
+        const tiers = rawTiers.map((item: { minimum: unknown; price: unknown }) => {
+          const quantity = required(item.minimum);
+          const price = required(item.price);
+          if (!/^[1-9][0-9]{0,11}$/.test(quantity) || !/^(0|[1-9][0-9]{0,15})([.][0-9]{1,8})?$/.test(price)
+            || (supplier.currency === 'COP' && /[.][0-9]*[1-9]/.test(price))) throw new DemoError(400);
+          return { minimum: quantity, price };
+        }).sort((a, b) => Number(a.minimum) - Number(b.minimum));
+        if (tiers[0].minimum !== minimum || new Set(tiers.map((tier) => tier.minimum)).size !== tiers.length) throw new DemoError(400);
+        const deadline = date ? Date.parse(date + 'T00:00:00-05:00') + 86_400_000 : null;
+        if (deadline !== null && (!Number.isFinite(deadline) || deadline <= Date.now())) throw new DemoError(400);
+        const id = crypto.randomUUID();
+        offers.unshift({ id, supplierId: supplier.id, skuId: sku.id, quotedAt: new Date().toISOString(),
+          expiry: deadline === null ? null : new Date(deadline).toISOString(), minimum, available, leadDays, tiers });
+        return { id };
       });
     case 'party_directory': {
       const kind = directoryKind(input.directory_kind);

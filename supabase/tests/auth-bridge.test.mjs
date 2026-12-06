@@ -355,3 +355,55 @@ test('un colaborador sin alta en la lista local sigue sujeto a AAL2', () => fixt
   assert.deepEqual(await start({ aal: 'aal1' }), []);
   assert.equal((await start()).length, 1);
 }));
+
+const offerKey = '00000000-0000-4000-8000-000000000071';
+const secondOfferKey = '00000000-0000-4000-8000-000000000072';
+const readOffers = async (units) => (await authRequest({},
+  "select public.purchase_offer_catalog('', $1) as catalog", [units],
+))[0].catalog;
+
+async function offerFixture(currency = 'COP') {
+  const sku = await stockFixture('owner');
+  const supplier = await createParty(dirSupplierKey, 'supplier', 'Proveedor sintético', null, currency);
+  return { sku, supplier: supplier.id };
+}
+
+const saveOffer = async (key, fixtureIds, tiers, expiry = '2099-01-01') => (await authRequest({},
+  "select public.create_purchase_offer($1, $2, $3, '10', $4, $5, '60', 3) as offer",
+  [key, fixtureIds.supplier, fixtureIds.sku, JSON.stringify(tiers), expiry],
+))[0].offer;
+
+test('ofertas conservan versiones y seleccionan precio exacto según escala, MOQ y disponibilidad', () => fixture(async () => {
+  const fixtureIds = await offerFixture('USD');
+  const tiers = [{ minimum: '10', price: '2.35' }, { minimum: '50', price: '1.85' }];
+  const first = await saveOffer(offerKey, fixtureIds, tiers);
+  assert.deepEqual(await saveOffer(offerKey, fixtureIds, [...tiers].reverse()), first);
+  await saveOffer(secondOfferKey, fixtureIds, [{ minimum: '10', price: '2.10' }], null);
+  const atTen = (await readOffers('10')).offers;
+  assert.equal(atTen.find(({ id }) => id === first.id).unit_price, '2.35');
+  assert.equal(atTen.find(({ id }) => id !== first.id).status, 'unverified');
+  assert.equal(atTen.find(({ id }) => id !== first.id).unit_price, null);
+  assert.equal((await readOffers('50')).offers.find(({ id }) => id === first.id).unit_price, '1.85');
+  assert.equal((await readOffers('5')).offers.find(({ id }) => id === first.id).status, 'below_moq');
+  assert.equal((await readOffers('61')).offers.find(({ id }) => id === first.id).status, 'insufficient');
+}, true));
+
+test('precio fraccionario en COP se rechaza; inventario no recibe costos ni formulario de alta', () => fixture(async () => {
+  const fixtureIds = await offerFixture();
+  await db.exec('savepoint fractional_cop');
+  await assert.rejects(saveOffer(offerKey, fixtureIds, [{ minimum: '10', price: '2.5' }]), { code: '22023' });
+  await db.exec('rollback to savepoint fractional_cop');
+  await saveOffer(offerKey, fixtureIds, [{ minimum: '10', price: '2500' }]);
+  await db.exec(`
+    delete from sec.user_role;
+    insert into sec.user_role (user_id, role_id, assigned_by) select account.id, role.id, account.id
+    from sec.app_user as account cross join sec.role as role where role.code = 'inventory';
+    delete from sec.session;
+    update auth.sessions set created_at = clock_timestamp();
+  `);
+  assert.equal((await start()).length, 1);
+  const result = await readOffers('10');
+  assert.equal(result.show_cost, false);
+  assert.equal(result.can_create, false);
+  assert.equal(result.offers[0].unit_price, null);
+}, true));

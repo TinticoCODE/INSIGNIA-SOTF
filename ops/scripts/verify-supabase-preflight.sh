@@ -83,6 +83,10 @@ begin
       or has_function_privilege('anon', 'public.operational_overview()', 'execute') then
     raise exception 'permisos inesperados para directorio o resumen';
   end if;
+  if to_regprocedure('public.purchase_offer_catalog(text,text,integer)') is null
+      or has_function_privilege('anon', 'public.purchase_offer_catalog(text,text,integer)', 'execute') then
+    raise exception 'falta el catálogo de ofertas o sus permisos no coinciden';
+  end if;
 end;
 $$;
 insert into sec.local_password_account (user_id)

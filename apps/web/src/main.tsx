@@ -6,6 +6,7 @@ import type { Session } from './auth';
 import { Inventory } from './Inventory';
 import { Directory } from './Directory';
 import { Overview } from './Overview';
+import { Offers } from './Offers';
 import './styles.css';
 
 type Authentication = { token: string; factorId?: string; enrollmentSecret?: string };
@@ -22,7 +23,7 @@ function Brand() {
 
 function App() {
   const [theme, setTheme] = useState<Theme>('auto');
-  const [section, setSection] = useState<'home' | 'inventory' | 'customer' | 'supplier'>('home');
+  const [section, setSection] = useState<'home' | 'inventory' | 'customer' | 'supplier' | 'offers'>('home');
   const [auth, setAuth] = useState<Authentication | null>(null);
   const [signedIn, setSignedIn] = useState<SignedIn | null>(null);
   const [busy, setBusy] = useState(false);
@@ -214,8 +215,9 @@ function App() {
               <button className="secondary" aria-current={section === 'inventory' ? 'page' : undefined} onClick={() => setSection('inventory')}>Inventario</button>
               <button className="secondary" aria-current={section === 'customer' ? 'page' : undefined} onClick={() => setSection('customer')}>Clientes</button>
               <button className="secondary" aria-current={section === 'supplier' ? 'page' : undefined} onClick={() => setSection('supplier')}>Proveedores</button>
+              <button className="secondary" aria-current={section === 'offers' ? 'page' : undefined} onClick={() => setSection('offers')}>Compras</button>
             </nav>
-            {section === 'inventory' ? <Inventory token={panelToken} /> :
+            {section === 'offers' ? <Offers token={panelToken} /> : section === 'inventory' ? <Inventory token={panelToken} /> :
               section === 'customer' || section === 'supplier' ? <Directory key={section} token={panelToken} kind={section} /> : <section className="panel">
             <h1 ref={title} tabIndex={-1}>Inicio</h1>
             <p className="subtitle">Tu espacio de trabajo de Insignia ERP.</p>
