@@ -29,11 +29,11 @@ before(async () => {
 });
 after(async () => { await db?.close(); });
 
-async function fixture(run) {
+async function fixture(run, owner = false) {
   await db.exec('begin');
   try {
-    await db.query(`insert into sec.app_user(auth_subject, display_name, email_normalized, status, security_changed_at)
-      values ($1, 'Prueba', 'auth@example.invalid', 'active', now() - interval '2 hours')`, [subject]);
+    await db.query(`insert into sec.app_user(auth_subject, display_name, email_normalized, status, security_changed_at, is_owner)
+      values ($1, 'Prueba', 'auth@example.invalid', 'active', now() - interval '2 hours', $2)`, [subject, owner]);
     await db.query(`insert into auth.sessions(id, user_id, created_at)
       values ($1, $2, now() - interval '30 minutes')`, [provider, subject]);
     await run();
@@ -210,4 +210,50 @@ test('registra dos variantes, normaliza SKU, conserva idempotencia y rechaza dup
   await assert.rejects(addVariant('00000000-0000-4000-8000-000000000045', 'term-negro', 'Gris'), { code: '23505' });
   await db.exec('rollback to savepoint before_duplicate');
   assert.equal((await catalog()).products[0].variants.length, 2);
+}));
+
+async function stockFixture(role) {
+  await grantCatalogRole(role);
+  const category = await createCategory(categoryOperation, 'Empaques');
+  const product = await createProduct(productOperation, 'Caja', category.id);
+  const { sku } = (await authRequest({},
+    "select public.create_inventory_sku($1, $2, 'CAJA', 'unidad') as sku",
+    ['00000000-0000-4000-8000-000000000051', product.id],
+  ))[0];
+  return sku.id;
+}
+
+const openingKey = '00000000-0000-4000-8000-000000000052';
+const issueKey = '00000000-0000-4000-8000-000000000053';
+const stock = async (sku) => (await authRequest({}, 'select public.inventory_stock($1) as stock', [sku]))[0].stock;
+const move = async (key, kind, sku, quantity, lot = null, code = null, cost = null) => (
+  await authRequest({}, 'select public.record_inventory_stock($1, $2, $3, $4, $5, $6, $7) as move', [key, kind, sku, quantity, lot, code, cost])
+)[0].move;
+
+test('apertura, salida idempotente y kardex concilian sin proyectar costos', () => fixture(async () => {
+  const sku = await stockFixture('owner');
+  const opened = await move(openingKey, 'opening', sku, '20', null, 'LOT-A', '30000');
+  assert.deepEqual(await move(openingKey, 'opening', sku, '20', null, 'LOT-A', '30000'), opened);
+  await move('00000000-0000-4000-8000-000000000054', 'opening', sku, '5', null, 'LOT-B', '31000');
+  const issued = await move(issueKey, 'issue', sku, '3', opened.lot_id);
+  assert.deepEqual(await move(issueKey, 'issue', sku, '3', opened.lot_id), issued);
+  const result = await stock(sku);
+  assert.equal(result.balances.reduce((sum, lot) => sum + Number(lot.quantity), 0), 22);
+  assert.equal(result.moves.length, 3);
+  assert.ok(result.moves.every((entry) => !Object.hasOwn(entry, 'unit_cost')));
+  await db.exec('savepoint stock_exceeded');
+  await assert.rejects(move('00000000-0000-4000-8000-000000000055', 'issue', sku, '40', opened.lot_id), { code: '23514' });
+  await db.exec('rollback to savepoint stock_exceeded');
+  assert.deepEqual(await stock(sku), result);
+}, true));
+
+test('inventario puede emitir salidas autorizadas pero carece de apertura de costo', () => fixture(async () => {
+  const sku = await stockFixture('inventory');
+  const result = await stock(sku);
+  assert.equal(result.can_open, false);
+  assert.equal(result.can_issue, true);
+  await db.exec('savepoint stock_denied');
+  await assert.rejects(move(openingKey, 'opening', sku, '20', null, 'LOT-A', '30000'), { code: '42501' });
+  await db.exec('rollback to savepoint stock_denied');
+  assert.deepEqual((await stock(sku)).moves, []);
 }));

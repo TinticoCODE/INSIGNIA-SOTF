@@ -66,10 +66,20 @@ begin
       or has_function_privilege('anon', 'public.erp_session_status()', 'execute') then
     raise exception 'permisos inesperados para start_erp_session';
   end if;
+  if to_regprocedure('public.inventory_catalog(text,integer)') is null
+      or to_regprocedure('public.inventory_stock(uuid,integer)') is null
+      or to_regprocedure('public.record_inventory_stock(uuid,text,uuid,text,uuid,text,text)') is null then
+    raise exception 'falta un RPC de inventario';
+  end if;
+  if has_function_privilege('anon', 'public.inventory_stock(uuid,integer)', 'execute')
+      or has_function_privilege('anon', 'public.record_inventory_stock(uuid,text,uuid,text,uuid,text,text)', 'execute') then
+    raise exception 'permisos inesperados para inventario';
+  end if;
 end;
 $$;
 select current_setting('server_version') as postgres_version,
        to_regprocedure('public.start_erp_session()') as auth_rpc,
        to_regprocedure('public.erp_session_status()') as status_rpc,
+       to_regprocedure('public.inventory_stock(uuid,integer)') as stock_rpc,
        (select count(*) from supabase_migrations.schema_migrations) as recorded_migrations;
 SQL

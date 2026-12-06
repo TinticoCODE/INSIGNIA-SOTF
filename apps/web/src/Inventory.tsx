@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import type { FormEvent } from 'react';
 import { AuthError, request } from './auth';
+import { Stock } from './Stock';
 
 type CategoryKind = 'merchandise' | 'supply';
 type Category = { id: string; name: string; kind: CategoryKind };
@@ -23,6 +24,7 @@ function rpc<T>(name: string, token: string, input: object) {
 }
 
 export function Inventory({ token }: { token: string }) {
+  const [selectedSku, setSelectedSku] = useState<Variant | null>(null);
   const [catalog, setCatalog] = useState<Catalog | null>(null);
   const [draftSearch, setDraftSearch] = useState('');
   const [search, setSearch] = useState('');
@@ -115,6 +117,8 @@ export function Inventory({ token }: { token: string }) {
     }
   }
 
+  if (selectedSku) return <Stock token={token} sku={selectedSku} back={() => setSelectedSku(null)} />;
+
   return (
     <section className="catalog" aria-labelledby="catalog-title">
       <div className="catalog-heading">
@@ -165,7 +169,8 @@ export function Inventory({ token }: { token: string }) {
                 <span>{product.category} · {labels[product.kind]}</span>
                 {product.variants.length > 0 && <ul className="variant-list">
                   {product.variants.map((variant) => <li key={variant.id}>
-                    <strong>{variant.code}</strong> <span>{[variant.color, variant.material, variant.unit].filter(Boolean).join(' · ')}</span>
+                    <button type="button" className="secondary" onClick={() => setSelectedSku(variant)} aria-label={`Ver lotes de ${variant.code}`}>{variant.code}</button>
+                    <span>{[variant.color, variant.material, variant.unit].filter(Boolean).join(' · ')}</span>
                   </li>)}
                 </ul>}
               </div>

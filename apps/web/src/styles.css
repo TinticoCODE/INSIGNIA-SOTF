@@ -97,3 +97,4 @@ textarea { resize: vertical; font: inherit; padding: .6rem; border: 1px solid va
 .product-list span { color: var(--muted); font-size: .875rem; }
 .variant-list { margin: .35rem 0 0; padding-left: 1rem; }
 .variant-list strong { font-size: .875rem; }
+.variant-list li { display: flex; align-items: center; flex-wrap: wrap; gap: .45rem; margin-top: .25rem; }
