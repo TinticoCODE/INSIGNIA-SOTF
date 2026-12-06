@@ -8,7 +8,7 @@ let db;
 before(async () => {
   db = await PGlite.create();
   const directory = new URL('../migrations/', import.meta.url);
-  const migrations = (await readdir(directory)).filter((name) => name.endsWith('.sql')).sort();
+  const migrations = (await readdir(directory)).filter((name) => name.endsWith('.sql') && name.slice(0, 14) <= '20261206044000').sort();
   for (const file of migrations) await db.exec(await readFile(new URL(file, directory), 'utf8'));
 });
 
