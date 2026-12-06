@@ -75,6 +75,11 @@ begin
       or has_function_privilege('anon', 'public.record_inventory_stock(uuid,text,uuid,text,uuid,text,text)', 'execute') then
     raise exception 'permisos inesperados para inventario';
   end if;
+  if to_regprocedure('public.inventory_minimums()') is null
+      or to_regprocedure('public.set_inventory_minimum(uuid,uuid,integer,integer)') is null
+      or has_function_privilege('anon', 'public.set_inventory_minimum(uuid,uuid,integer,integer)', 'execute') then
+    raise exception 'faltan mínimos de inventario o sus permisos no coinciden';
+  end if;
   if to_regprocedure('public.party_directory(text,text,integer)') is null
       or to_regprocedure('public.operational_overview()') is null then
     raise exception 'falta el directorio o resumen operativo';
@@ -127,5 +132,6 @@ select current_setting('server_version') as postgres_version,
        to_regprocedure('public.start_erp_session()') as auth_rpc,
        to_regprocedure('public.erp_session_status()') as status_rpc,
        to_regprocedure('public.inventory_stock(uuid,integer)') as stock_rpc,
+       to_regprocedure('public.inventory_minimums()') as minimums_rpc,
        (select count(*) from supabase_migrations.schema_migrations) as recorded_migrations;
 SQL

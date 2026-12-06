@@ -229,6 +229,9 @@ const stock = async (sku) => (await authRequest({}, 'select public.inventory_sto
 const move = async (key, kind, sku, quantity, lot = null, code = null, cost = null) => (
   await authRequest({}, 'select public.record_inventory_stock($1, $2, $3, $4, $5, $6, $7) as move', [key, kind, sku, quantity, lot, code, cost])
 )[0].move;
+const minimums = async () => (await authRequest({}, 'select public.inventory_minimums() as result'))[0].result;
+const setMinimum = async (key, sku, minimum, version) => (await authRequest({},
+  'select public.set_inventory_minimum($1, $2, $3, $4) as result', [key, sku, minimum, version]))[0].result;
 
 test('apertura, salida idempotente y kardex concilian sin proyectar costos', () => fixture(async () => {
   const sku = await stockFixture('owner');
@@ -386,6 +389,45 @@ test('ofertas conservan versiones y seleccionan precio exacto según escala, MOQ
   assert.equal((await readOffers('50')).offers.find(({ id }) => id === first.id).unit_price, '1.85');
   assert.equal((await readOffers('5')).offers.find(({ id }) => id === first.id).status, 'below_moq');
   assert.equal((await readOffers('61')).offers.find(({ id }) => id === first.id).status, 'insufficient');
+}, true));
+
+test('mínimo inclusivo alerta al llegar a 5, mantiene alerta bajo el umbral y se resuelve al recuperar 6', () => fixture(async () => {
+  const sku = await stockFixture('owner');
+  const { rows: [variant] } = await db.query('select code from inv.sku where id = $1', [sku]);
+  assert.equal((await minimums()).items.find(({ id }) => id === sku).minimum_available, 5);
+  const first = await move('00000000-0000-4000-8000-0000000000d1', 'opening', sku, '6', null, 'MIN-A', '0');
+  let item = (await minimums()).items.find(({ id }) => id === sku);
+  assert.deepEqual([item.code, item.available, item.alert], [variant.code, '6', false]);
+  await move('00000000-0000-4000-8000-0000000000d2', 'issue', sku, '1', first.lot_id);
+  item = (await minimums()).items.find(({ id }) => id === sku);
+  assert.deepEqual([item.available, item.alert], ['5', true]);
+  await move('00000000-0000-4000-8000-0000000000d3', 'issue', sku, '1', first.lot_id);
+  item = (await minimums()).items.find(({ id }) => id === sku);
+  assert.deepEqual([item.available, item.alert], ['4', true]);
+  await move('00000000-0000-4000-8000-0000000000d4', 'opening', sku, '2', null, 'MIN-B', '0');
+  item = (await minimums()).items.find(({ id }) => id === sku);
+  assert.deepEqual([item.available, item.alert], ['6', false]);
+}, true));
+
+test('configurar mínimo exige permiso y versión; el cambio queda idempotente y auditado', () => fixture(async () => {
+  const sku = await stockFixture('owner');
+  const key = '00000000-0000-4000-8000-0000000000d5';
+  const updated = await setMinimum(key, sku, 8, 0);
+  assert.deepEqual(updated, { sku_id: sku, minimum_available: 8, version: 1 });
+  assert.deepEqual(await setMinimum(key, sku, 8, 0), updated);
+  assert.equal((await minimums()).items.find(({ id }) => id === sku).minimum_available, 8);
+  const { rows: [audit] } = await db.query("select action, before_redacted->>'minimum_available' as before_value, after_redacted->>'minimum_available' as after_value from sec.audit_event where action = 'set_inventory_minimum'");
+  assert.deepEqual(audit, { action: 'set_inventory_minimum', before_value: '5', after_value: '8' });
+  await db.exec('savepoint stale_minimum');
+  await assert.rejects(setMinimum('00000000-0000-4000-8000-0000000000d6', sku, 7, 0), { code: '40001' });
+  await db.exec('rollback to savepoint stale_minimum');
+  await db.exec('delete from sec.user_role; delete from sec.session;');
+  await grantCatalogRole('sales');
+  assert.equal((await minimums()).can_configure, false);
+  await db.exec('savepoint minimum_denied');
+  await assert.rejects(setMinimum('00000000-0000-4000-8000-0000000000d7', sku, 2, 1), { code: '42501' });
+  await db.exec('rollback to savepoint minimum_denied');
+  assert.equal((await minimums()).items.find(({ id }) => id === sku).minimum_available, 8);
 }, true));
 
 test('precio fraccionario en COP se rechaza; inventario no recibe costos ni formulario de alta', () => fixture(async () => {

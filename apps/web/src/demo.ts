@@ -42,6 +42,7 @@ const currencies = [
   { code: 'CNY', name: 'Yuan chino' },
   { code: 'USD', name: 'Dólar estadounidense' },
 ];
+const skuMinimums = new Map<string, { minimum: number; version: number }>();
 const lots: Lot[] = [];
 const moves: Move[] = [];
 const operations = new Map<string, { fingerprint: string; result: object }>();
@@ -159,6 +160,28 @@ export function demoRequest(path: string, input: Record<string, unknown>) {
       const result = page(moves.filter((move) => move.sku === input.sku_id), input);
       return { balances, moves: result.selected, has_more: result.has_more, can_open: true, can_issue: true };
     }
+    case 'inventory_minimums': {
+      const items = products.flatMap((product) => product.variants.map((sku) => {
+        const policy = skuMinimums.get(sku.id) ?? { minimum: 5, version: 0 };
+        const available = lots.filter((lot) => lot.sku === sku.id).reduce((sum, lot) => sum + lot.balance, 0n);
+        return { id: sku.id, code: sku.code, product: product.name, unit: sku.unit,
+          minimum_available: policy.minimum, available: available.toString(), reserved: '0', quarantine: '0',
+          version: policy.version, alert: available <= BigInt(policy.minimum) };
+      })).sort((a, b) => a.code.localeCompare(b.code, 'es-CO'));
+      return { items, can_configure: true };
+    }
+    case 'set_inventory_minimum':
+      return record(command, input, () => {
+        const sku = required(input.sku_id);
+        const minimum = input.minimum_available;
+        const current = skuMinimums.get(sku) ?? { minimum: 5, version: 0 };
+        if (!products.some((product) => product.variants.some((variant) => variant.id === sku))
+          || typeof minimum !== 'number' || !Number.isSafeInteger(minimum) || minimum < 0 || minimum > 1_000_000_000
+          || input.expected_version !== current.version) throw new DemoError(409);
+        const updated = { minimum, version: current.version + 1 };
+        skuMinimums.set(sku, updated);
+        return { sku_id: sku, minimum_available: minimum, version: updated.version };
+      });
     case 'record_inventory_stock':
       return record(command, input, () => {
         const sku = required(input.sku_id);
