@@ -87,6 +87,11 @@ begin
       or has_function_privilege('anon', 'public.purchase_offer_catalog(text,text,integer)', 'execute') then
     raise exception 'falta el catálogo de ofertas o sus permisos no coinciden';
   end if;
+  if to_regprocedure('public.purchase_draft_list(integer)') is null
+      or to_regprocedure('public.create_purchase_draft(uuid,jsonb)') is null
+      or has_function_privilege('anon', 'public.create_purchase_draft(uuid,jsonb)', 'execute') then
+    raise exception 'faltan los borradores o sus permisos no coinciden';
+  end if;
 end;
 $$;
 insert into sec.local_password_account (user_id)

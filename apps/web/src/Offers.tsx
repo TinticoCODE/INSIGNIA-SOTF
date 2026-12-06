@@ -1,6 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
 import type { FormEvent } from 'react';
 import { AuthError, request } from './auth';
+import { PurchaseDrafts } from './PurchaseDrafts';
+import type { DraftLine } from './PurchaseDrafts';
 
 const labels = {
   eligible: 'Vigente', unverified: 'Vigencia sin confirmar', expired: 'Vencida',
@@ -13,6 +15,7 @@ type Catalog = { offers: Offer[]; has_more: boolean; show_cost: boolean; can_cre
 const date = new Intl.DateTimeFormat('es-CO', { dateStyle: 'short', timeZone: 'America/Bogota' });
 
 export function Offers({ token }: { token: string }) {
+  const [draftLines, setDraftLines] = useState<DraftLine[]>([]);
   const [catalog, setCatalog] = useState<Catalog | null>(null);
   const [filter, setFilter] = useState({ search: '', quantity: '10', page: 0 });
   const [search, setSearch] = useState('');
@@ -144,7 +147,15 @@ export function Offers({ token }: { token: string }) {
           <p>Mínimo {offer.moq} · Disponible {offer.available_qty ?? 'N/D'} · Entrega {offer.lead_days === null ? 'N/D' : offer.lead_days + ' días'}</p>
           <span>{labels[offer.status]}{offer.valid_until && ' hasta ' + date.format(new Date(Date.parse(offer.valid_until) - 1))}</span>
         </div>
-        {catalog.show_cost && <strong>{offer.unit_price === null ? 'Precio N/D' : offer.currency + ' ' + offer.unit_price}</strong>}
+        <div className="catalog-actions">
+          {catalog.show_cost && <strong>{offer.unit_price === null ? 'Precio N/D' : offer.currency + ' ' + offer.unit_price}</strong>}
+          {catalog.can_create && offer.status === 'eligible' && offer.unit_price !== null && <button className="secondary"
+            disabled={draftLines.length >= 50 && !draftLines.some((line) => line.offer_id === offer.id)}
+            onClick={() => setDraftLines((current) => [
+              ...current.filter((line) => line.offer_id !== offer.id),
+              { offer_id: offer.id, quantity: filter.quantity, sku: offer.sku, supplier: offer.supplier },
+            ])}>Añadir {filter.quantity} al borrador</button>}
+        </div>
       </li>)}</ul> : <p className="notice">No hay ofertas para esta consulta.</p>}
       {(filter.page > 0 || catalog.has_more) && <div className="catalog-actions">
         <button className="secondary" disabled={!filter.page} onClick={() => setFilter({ ...filter, page: filter.page - 1 })}>Anterior</button>
@@ -152,5 +163,9 @@ export function Offers({ token }: { token: string }) {
         <button className="secondary" disabled={!catalog.has_more} onClick={() => setFilter({ ...filter, page: filter.page + 1 })}>Siguiente</button>
       </div>}
     </> : <button className="secondary" onClick={() => setRevision((value) => value + 1)}>Reintentar</button>}
+    {catalog && <PurchaseDrafts token={token} lines={draftLines}
+      remove={(id) => setDraftLines((current) => current.filter((line) => line.offer_id !== id))}
+      clear={(saved) => setDraftLines((current) => current.filter((line) =>
+        !saved.some((item) => item.offer_id === line.offer_id && item.quantity === line.quantity)))} />}
   </section>;
 }

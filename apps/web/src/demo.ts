@@ -6,6 +6,8 @@ type Product = { id: string; name: string; description: string | null; categoryI
 type Person = { id: string; name: string; party_type: string; country_code: string; contact: { phone: string | null; email: string | null }; currency: string | null };
 type DemoOffer = { id: string; supplierId: string; skuId: string; quotedAt: string; expiry: string | null;
   minimum: string; available: string | null; leadDays: number | null; tiers: { minimum: string; price: string }[] };
+type Draft = { id: string; number: string; supplier: string; currency: string; estimate: string;
+  lines: { sku: string; quantity: string }[] };
 type Lot = { id: string; sku: string; code: string; balance: bigint };
 type Move = { id: string; sku: string; lot: string; quantity: string; from_state: 'available' | null; to_state: 'available' | null; occurred_at: string };
 
@@ -30,6 +32,7 @@ const directories: Record<Directory, Person[]> = {
     country_code: 'CO', contact: { email: null, phone: null }, currency: 'COP' }],
 };
 const offers: DemoOffer[] = [];
+const drafts: Draft[] = [];
 const lots: Lot[] = [];
 const moves: Move[] = [];
 const operations = new Map<string, { fingerprint: string; result: object }>();
@@ -183,6 +186,42 @@ export function demoRequest(path: string, input: Record<string, unknown>) {
       const result = page(filtered, input);
       return { offers: result.selected, has_more: result.has_more, suppliers, skus, can_create: true, show_cost: true };
     }
+    case 'purchase_draft_list': {
+      const result = page(drafts, input);
+      return { drafts: result.selected, has_more: result.has_more, can_create: true };
+    }
+    case 'create_purchase_draft':
+      return record(command, input, () => {
+        const requested = input.requested_lines;
+        if (!Array.isArray(requested) || !requested.length || requested.length > 50) throw new DemoError(400);
+        const skus = products.flatMap((product) => product.variants);
+        let draftSupplier: Person | undefined;
+        let total = 0n;
+        const lines = requested.map((line: { offer_id: unknown; quantity: unknown }) => {
+          const quantity = required(line.quantity);
+          const offer = offers.find((item) => item.id === line.offer_id);
+          if (!offer?.expiry || Date.parse(offer.expiry) <= Date.now() || !/^[1-9][0-9]{0,11}$/.test(quantity)) throw new DemoError(400);
+          const units = BigInt(quantity);
+          const sku = skus.find((item) => item.id === offer.skuId);
+          const supplier = directories.supplier.find((item) => item.id === offer.supplierId);
+          if (!sku || !supplier?.currency || (draftSupplier && draftSupplier.id !== supplier.id)
+              || units < BigInt(offer.minimum) || (offer.available !== null && units > BigInt(offer.available))) throw new DemoError(400);
+          const tier = [...offer.tiers].reverse().find(({ minimum }) => BigInt(minimum) <= units);
+          if (!tier) throw new DemoError(400);
+          draftSupplier = supplier;
+          const [whole, fraction = ''] = tier.price.split('.');
+          total += units * BigInt(whole + fraction.padEnd(8, '0'));
+          return { sku: sku.code, quantity };
+        });
+        if (!draftSupplier?.currency || new Set(lines.map(({ sku }) => sku)).size !== lines.length) throw new DemoError(400);
+        const estimate = (total / 100_000_000n).toString();
+        const decimals = (total % 100_000_000n).toString().padStart(8, '0').replace(/0+$/, '');
+        const id = crypto.randomUUID();
+        const number = 'BC-DEMO-' + (drafts.length + 1);
+        drafts.unshift({ id, number, supplier: draftSupplier.name, currency: draftSupplier.currency,
+          estimate: decimals ? estimate + '.' + decimals : estimate, lines });
+        return { id, number };
+      });
     case 'create_purchase_offer':
       return record(command, input, () => {
         const supplier = directories.supplier.find(({ id }) => id === input.supplier_id);

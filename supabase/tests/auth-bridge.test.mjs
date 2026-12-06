@@ -407,3 +407,59 @@ test('precio fraccionario en COP se rechaza; inventario no recibe costos ni form
   assert.equal(result.can_create, false);
   assert.equal(result.offers[0].unit_price, null);
 }, true));
+
+const draftKey = '00000000-0000-4000-8000-000000000081';
+const secondDraftKey = '00000000-0000-4000-8000-000000000082';
+const makeDraft = async (key, lines) => (await authRequest({},
+  'select public.create_purchase_draft($1, $2) as draft', [key, JSON.stringify(lines)],
+))[0].draft;
+const drafts = async () => (await authRequest({}, 'select public.purchase_draft_list() as draft_list'))[0].draft_list;
+
+test('borrador congela escala, concilia el subtotal exacto y no altera inventario', () => fixture(async () => {
+  const fixtureIds = await offerFixture('USD');
+  const offer = await saveOffer(offerKey, fixtureIds, [{ minimum: '10', price: '2.35' }, { minimum: '50', price: '1.85' }]);
+  const line = [{ offer_id: offer.id, quantity: '50' }];
+  const draft = await makeDraft(draftKey, line);
+  assert.deepEqual(await makeDraft(draftKey, line), draft);
+  assert.equal((await drafts()).drafts[0].estimate, '92.5');
+  assert.deepEqual((await drafts()).drafts[0].lines, [{ sku: 'CAJA', quantity: '50' }]);
+  assert.deepEqual((await stock(fixtureIds.sku)).balances, []);
+  await db.exec('savepoint before_invalid_quantity');
+  await assert.rejects(makeDraft(secondDraftKey, [{ offer_id: offer.id, quantity: '5' }]), { code: '22023' });
+  await db.exec('rollback to savepoint before_invalid_quantity');
+  assert.equal((await drafts()).drafts.length, 1);
+}, true));
+
+test('borrador rechaza mezclar proveedores y el rol Inventario no recibe el subtotal', () => fixture(async () => {
+  const fixtureIds = await offerFixture();
+  const offer = await saveOffer(offerKey, fixtureIds, [{ minimum: '10', price: '1200' }]);
+  const second = await createParty('00000000-0000-4000-8000-000000000083', 'supplier', 'Segundo proveedor', null, 'COP');
+  const secondOffer = await saveOffer(secondOfferKey, { ...fixtureIds, supplier: second.id }, [{ minimum: '10', price: '1250' }]);
+  await db.exec('savepoint mixed_suppliers');
+  await assert.rejects(makeDraft(draftKey, [
+    { offer_id: offer.id, quantity: '10' }, { offer_id: secondOffer.id, quantity: '10' },
+  ]), { code: '22023' });
+  await db.exec('rollback to savepoint mixed_suppliers');
+  assert.deepEqual((await drafts()).drafts, []);
+  await makeDraft(draftKey, [{ offer_id: offer.id, quantity: '10' }]);
+  await db.exec('delete from sec.user_role; delete from sec.session;');
+  await grantCatalogRole('inventory');
+  assert.equal((await drafts()).can_create, false);
+  assert.equal((await drafts()).drafts[0].estimate, null);
+}, true));
+
+test('un borrador integra dos SKU y es idempotente aunque cambie el orden de las partidas', () => fixture(async () => {
+  const fixtureIds = await offerFixture();
+  const { rows: [{ product_id }] } = await db.query('select product_id from inv.sku where id = $1', [fixtureIds.sku]);
+  const { sku } = (await authRequest({},
+    "select public.create_inventory_sku($1, $2, 'OTRO-SKU', 'unidad') as sku",
+    ['00000000-0000-4000-8000-000000000084', product_id],
+  ))[0];
+  const one = await saveOffer(offerKey, fixtureIds, [{ minimum: '10', price: '2000' }]);
+  const two = await saveOffer(secondOfferKey, { ...fixtureIds, sku: sku.id }, [{ minimum: '10', price: '3000' }]);
+  const lines = [{ offer_id: one.id, quantity: '10' }, { offer_id: two.id, quantity: '20' }];
+  const first = await makeDraft(draftKey, lines);
+  assert.deepEqual(await makeDraft(draftKey, [...lines].reverse()), first);
+  assert.equal((await drafts()).drafts[0].estimate, '80000');
+  assert.equal((await drafts()).drafts[0].lines.length, 2);
+}, true));

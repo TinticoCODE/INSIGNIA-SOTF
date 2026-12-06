@@ -42,3 +42,11 @@ bash ops/scripts/start-web-preflight.sh --crear-cuenta administrator
 ```
 
 La cuenta de prueba conserva las restricciones del rol Administrador, incluido el acceso financiero deshabilitado por defecto. **Inicio** muestra los indicadores operativos permitidos por el rol.
+
+La demo también se puede generar como un archivo HTML que abre sin servidor:
+
+```sh
+npm run build:demo
+```
+
+En **Compras**, consulta una cantidad, añade ofertas vigentes y guarda el borrador. El borrador conserva precios y cantidades y no confirma la compra.

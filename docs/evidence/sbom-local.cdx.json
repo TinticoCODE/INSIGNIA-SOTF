@@ -2,10 +2,10 @@
   "$schema": "http://cyclonedx.org/schema/bom-1.5.schema.json",
   "bomFormat": "CycloneDX",
   "specVersion": "1.5",
-  "serialNumber": "urn:uuid:86cf6d0c-147e-4acb-a219-8a07ad86ac9a",
+  "serialNumber": "urn:uuid:98fa9e19-1c61-4fed-8734-481c58b9c9bf",
   "version": 1,
   "metadata": {
-    "timestamp": "2026-12-06T04:44:26.253Z",
+    "timestamp": "2026-12-06T05:45:20.509Z",
     "lifecycles": [
       {
         "phase": "pre-build"
@@ -2664,6 +2664,7 @@
         "@electric-sql/pglite@0.4.3",
         "@types/react@19.2.18",
         "@types/react-dom@19.2.4",
+        "esbuild@0.28.1",
         "typescript@5.9.3",
         "vite@7.3.6"
       ]
