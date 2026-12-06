@@ -21,4 +21,4 @@ Con Supabase en ejecución en la red local validada, desde la terminal que acced
 bash ops/scripts/start-web-preflight.sh --crear-cuenta
 ```
 
-El comando verifica el destino, aplica las migraciones pendientes, prepara una cuenta sintética opcional y abre el servidor en `http://127.0.0.1:5173`. Para usar una cuenta que ya existe, omitir `--crear-cuenta`. El comando genera un correo sintético nuevo y lo muestra en la terminal. La contraseña de prueba se ingresa sin eco. El navegador solo recibe la clave publicable y mantiene la sesión en memoria. Esta configuración usa el proxy local de Vite.
+El comando verifica el destino, aplica las migraciones pendientes, prepara una cuenta sintética opcional y abre el servidor en `http://127.0.0.1:5173`. Para usar una cuenta que ya existe, omitir `--crear-cuenta`. El comando genera un correo sintético y una clave temporal, y los muestra una vez en la terminal interactiva. El navegador solo recibe la clave publicable y mantiene la sesión en memoria. Esta configuración usa el proxy local de Vite.

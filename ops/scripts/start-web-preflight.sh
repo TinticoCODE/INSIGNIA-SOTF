@@ -21,18 +21,16 @@ key=$(
 )
 cd "$repo_dir"
 if [[ "${1:-}" == '--crear-cuenta' ]]; then
+  if [[ ! -t 1 ]]; then
+    echo 'Abre una terminal interactiva para crear una cuenta de prueba.' >&2
+    exit 1
+  fi
   fixture_email=$(node -e 'console.log("insignia-prueba-" + require("node:crypto").randomUUID() + "@example.com")')
-  printf 'Correo de prueba: %s\n' "$fixture_email"
-  while true; do
-    read -rs -p 'Contraseña de prueba (mínimo 12 caracteres): ' fixture_password
-    echo
-    if (( ${#fixture_password} >= 12 )); then
-      break
-    fi
-    echo 'La contraseña debe tener al menos 12 caracteres.'
-  done
+  fixture_password=$(node -e 'console.log("InsigniaAa1!" + require("node:crypto").randomBytes(12).toString("hex"))')
   printf '%s\n%s\n' "$fixture_email" "$fixture_password" |
     node ops/scripts/test-supabase-auth-preflight.mjs --prepare-web
+  printf 'Correo de prueba: %s\n' "$fixture_email" > /dev/tty
+  printf 'Clave temporal de prueba: %s\n' "$fixture_password" > /dev/tty
   unset fixture_password
 fi
 VITE_SUPABASE_PUBLISHABLE_KEY="$key" npm run dev:web
