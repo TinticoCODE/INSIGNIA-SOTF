@@ -6,7 +6,7 @@ type Product = { id: string; name: string; description: string | null; categoryI
 type Person = { id: string; name: string; party_type: string; country_code: string; contact: { phone: string | null; email: string | null }; currency: string | null };
 type DemoOffer = { id: string; supplierId: string; skuId: string; quotedAt: string; expiry: string | null;
   minimum: string; available: string | null; leadDays: number | null; tiers: { minimum: string; price: string }[] };
-type Draft = { id: string; number: string; supplier: string; currency: string; estimate: string;
+type Draft = { id: string; number: string; version: number; commercial_state: 'draft' | 'cancelled'; supplier: string; currency: string; estimate: string;
   lines: { sku: string; quantity: string }[] };
 type Lot = { id: string; sku: string; code: string; balance: bigint };
 type Move = { id: string; sku: string; lot: string; quantity: string; from_state: 'available' | null; to_state: 'available' | null; occurred_at: string };
@@ -188,7 +188,7 @@ export function demoRequest(path: string, input: Record<string, unknown>) {
     }
     case 'purchase_draft_list': {
       const result = page(drafts, input);
-      return { drafts: result.selected, has_more: result.has_more, can_create: true };
+      return { drafts: result.selected, has_more: result.has_more, can_create: true, can_cancel: true };
     }
     case 'create_purchase_draft':
       return record(command, input, () => {
@@ -218,9 +218,17 @@ export function demoRequest(path: string, input: Record<string, unknown>) {
         const decimals = (total % 100_000_000n).toString().padStart(8, '0').replace(/0+$/, '');
         const id = crypto.randomUUID();
         const number = 'BC-DEMO-' + (drafts.length + 1);
-        drafts.unshift({ id, number, supplier: draftSupplier.name, currency: draftSupplier.currency,
+        drafts.unshift({ id, number, version: 1, commercial_state: 'draft', supplier: draftSupplier.name, currency: draftSupplier.currency,
           estimate: decimals ? estimate + '.' + decimals : estimate, lines });
         return { id, number };
+      });
+    case 'cancel_purchase_draft':
+      return record(command, input, () => {
+        const draft = drafts.find(({ id }) => id === input.purchase_id);
+        if (!draft || draft.commercial_state !== 'draft' || draft.version !== input.expected_version) throw new DemoError(409);
+        draft.commercial_state = 'cancelled';
+        draft.version++;
+        return { id: draft.id, number: draft.number, commercial_state: draft.commercial_state, version: draft.version };
       });
     case 'create_purchase_offer':
       return record(command, input, () => {

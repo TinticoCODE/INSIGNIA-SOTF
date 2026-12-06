@@ -92,6 +92,10 @@ begin
       or has_function_privilege('anon', 'public.create_purchase_draft(uuid,jsonb)', 'execute') then
     raise exception 'faltan los borradores o sus permisos no coinciden';
   end if;
+  if to_regprocedure('public.cancel_purchase_draft(uuid,uuid,integer)') is null
+      or has_function_privilege('anon', 'public.cancel_purchase_draft(uuid,uuid,integer)', 'execute') then
+    raise exception 'falta cancelar borrador o sus permisos no coinciden';
+  end if;
 end;
 $$;
 insert into sec.local_password_account (user_id)

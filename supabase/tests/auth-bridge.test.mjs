@@ -414,6 +414,9 @@ const makeDraft = async (key, lines) => (await authRequest({},
   'select public.create_purchase_draft($1, $2) as draft', [key, JSON.stringify(lines)],
 ))[0].draft;
 const drafts = async () => (await authRequest({}, 'select public.purchase_draft_list() as draft_list'))[0].draft_list;
+const cancelDraft = async (key, draft, version = 1) => (await authRequest({},
+  'select public.cancel_purchase_draft($1, $2, $3) as result', [key, draft.id, version],
+))[0].result;
 
 test('borrador congela escala, concilia el subtotal exacto y no altera inventario', () => fixture(async () => {
   const fixtureIds = await offerFixture('USD');
@@ -462,4 +465,39 @@ test('un borrador integra dos SKU y es idempotente aunque cambie el orden de las
   assert.deepEqual(await makeDraft(draftKey, [...lines].reverse()), first);
   assert.equal((await drafts()).drafts[0].estimate, '80000');
   assert.equal((await drafts()).drafts[0].lines.length, 2);
+}, true));
+
+test('cancelar conserva el borrador y su auditoría, bloquea cambios repetidos y no afecta inventario', () => fixture(async () => {
+  const fixtureIds = await offerFixture();
+  const offer = await saveOffer(offerKey, fixtureIds, [{ minimum: '10', price: '1200' }]);
+  const draft = await makeDraft(draftKey, [{ offer_id: offer.id, quantity: '10' }]);
+  const cancelled = await cancelDraft('00000000-0000-4000-8000-000000000085', draft);
+  assert.deepEqual(cancelled, { id: draft.id, number: draft.number, commercial_state: 'cancelled', version: 2 });
+  assert.deepEqual(await cancelDraft('00000000-0000-4000-8000-000000000085', draft), cancelled);
+  const result = (await drafts()).drafts[0];
+  assert.equal(result.commercial_state, 'cancelled');
+  assert.equal(result.estimate, null);
+  assert.deepEqual(result.lines, [{ sku: 'CAJA', quantity: '10' }]);
+  assert.deepEqual((await stock(fixtureIds.sku)).balances, []);
+  const { rows: [event] } = await db.query(`select action, before_redacted->>'commercial_state' as before_state,
+    after_redacted->>'commercial_state' as after_state from sec.audit_event where action = 'cancel_purchase_draft'`);
+  assert.deepEqual(event, { action: 'cancel_purchase_draft', before_state: 'draft', after_state: 'cancelled' });
+  await db.exec('savepoint stale_draft');
+  await assert.rejects(cancelDraft('00000000-0000-4000-8000-000000000086', draft), { code: '40001' });
+  await db.exec('rollback to savepoint stale_draft');
+}, true));
+
+test('solo Propietario puede cancelar; Inventario consulta el historial sin ver el costo', () => fixture(async () => {
+  const fixtureIds = await offerFixture();
+  const offer = await saveOffer(offerKey, fixtureIds, [{ minimum: '10', price: '1200' }]);
+  const draft = await makeDraft(draftKey, [{ offer_id: offer.id, quantity: '10' }]);
+  await db.exec('delete from sec.user_role; delete from sec.session;');
+  await grantCatalogRole('inventory');
+  const list = await drafts();
+  assert.equal(list.can_cancel, false);
+  assert.equal(list.drafts[0].estimate, null);
+  await db.exec('savepoint cancellation_denied');
+  await assert.rejects(cancelDraft('00000000-0000-4000-8000-000000000087', draft), { code: '42501' });
+  await db.exec('rollback to savepoint cancellation_denied');
+  assert.equal((await drafts()).drafts[0].commercial_state, 'draft');
 }, true));
