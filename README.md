@@ -9,6 +9,6 @@ npm ci --ignore-scripts
 npm run ci:local
 ```
 
-`ci:local` verifica hashes, requisitos, dependencias y el inventario npm, y ejecuta las pruebas de sesión en PostgreSQL embebido. Consulta el [alcance de P01](docs/evidence/P01-sesion.md). Los scripts de lint, tipos, build, integración, E2E y accesibilidad se incorporarán con sus componentes.
+`ci:local` verifica hashes, requisitos, dependencias y el inventario npm, y ejecuta las pruebas de sesión, operaciones y auditoría en PostgreSQL embebido. Consulta el [alcance de P01](docs/evidence/P01-sesion.md). Los scripts de lint, tipos, build, integración, E2E y accesibilidad se incorporarán con sus componentes.
 
 Los artefactos de trazabilidad se regeneran con `node ops/scripts/trace.mjs --generate`. El maestro debe coincidir con la copia aprobada. Para revisar la configuración futura, usar los valores ilustrativos de `.env.example`.
