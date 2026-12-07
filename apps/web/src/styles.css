@@ -68,6 +68,9 @@ button { min-height: 44px; border-radius: .55rem; padding: .5rem .85rem; font-we
 .back { margin-top: 1rem; }
 .notice { border-radius: .55rem; background: var(--hover); padding: .75rem; margin: 0 0 1rem; }
 .notice code { display: block; overflow-wrap: anywhere; margin-top: .4rem; }
+.catalog-form label.notice { display: flex; align-items: flex-start; gap: .65rem; }
+.catalog-form label.notice input[type="checkbox"] { flex: 0 0 1.25rem; width: 1.25rem; min-height: 1.25rem; margin: .15rem 0 0; padding: 0; }
+.field-help { color: var(--muted); font-size: .875rem; font-weight: 400; }
 .error { color: var(--error); }
 .healthy { color: var(--success); }
 .warning { color: var(--warning); }

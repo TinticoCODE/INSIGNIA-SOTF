@@ -34,6 +34,9 @@ export function Directory({ token, kind }: { token: string; kind: DirectoryKind 
   const [loading, setLoading] = useState(true);
   const [editing, setEditing] = useState(false);
   const [saving, setSaving] = useState(false);
+  const [supplierCountry, setSupplierCountry] = useState('CO');
+  const [nitDuplicateWarning, setNitDuplicateWarning] = useState(false);
+  const [nitDuplicateReviewed, setNitDuplicateReviewed] = useState(false);
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
   const [categoryName, setCategoryName] = useState('');
@@ -131,6 +134,7 @@ export function Directory({ token, kind }: { token: string; kind: DirectoryKind 
       phone: String(fields.get('phone') ?? '').trim() || null,
       email: String(fields.get('email') ?? '').trim() || null,
       currency_code: supplier ? fields.get('currency') : null,
+      nit_text: supplier ? String(fields.get('nit') ?? '').trim() || null : null,
     };
     const fingerprint = JSON.stringify(input);
     const operation = attempt.current?.fingerprint === fingerprint ? attempt.current : { fingerprint, key: crypto.randomUUID() };
@@ -138,16 +142,45 @@ export function Directory({ token, kind }: { token: string; kind: DirectoryKind 
     setSaving(true);
     setError('');
     try {
-      await request('/rest/v1/rpc/create_directory_party', { operation_key: operation.key, ...input }, token);
+      if (supplier) {
+        await request('/rest/v1/rpc/create_supplier_with_nit', {
+          operation_key: operation.key,
+          party_type: input.party_type,
+          party_name: input.party_name,
+          country_code: input.country_code,
+          phone: input.phone,
+          email: input.email,
+          currency_code: input.currency_code,
+          nit_text: input.nit_text,
+          duplicate_reviewed: nitDuplicateReviewed,
+        }, token);
+      } else {
+        await request('/rest/v1/rpc/create_directory_party', {
+          operation_key: operation.key,
+          directory_kind: input.directory_kind,
+          party_type: input.party_type,
+          party_name: input.party_name,
+          country_code: input.country_code,
+          phone: input.phone,
+          email: input.email,
+          currency_code: input.currency_code,
+        }, token);
+      }
       attempt.current = null;
       setEditing(false);
+      setNitDuplicateWarning(false);
+      setNitDuplicateReviewed(false);
       setSearch('');
       setSearchInput('');
       setPage(0);
       setRevision((value) => value + 1);
       setNotice(supplier ? 'Proveedor guardado.' : 'Cliente guardado.');
     } catch (cause) {
-      if (cause instanceof AuthError && cause.status === 409) {
+      if (supplier && cause instanceof AuthError && cause.code === 'P1001') {
+        setNitDuplicateWarning(true);
+        setNitDuplicateReviewed(false);
+        setError('Hay un proveedor registrado con ese NIT. Revísalo antes de continuar; no se fusionará ningún registro.');
+      } else if (cause instanceof AuthError && cause.status === 409) {
         setError('Ya podría existir una ficha con ese nombre y contacto. Revisa el directorio antes de crear otra.');
       } else if (cause instanceof AuthError && cause.status === 400) {
         setError('Revisa el nombre, el país y los datos de contacto.');
@@ -166,6 +199,9 @@ export function Directory({ token, kind }: { token: string; kind: DirectoryKind 
       <h1 id="directory-title" ref={title} tabIndex={-1}>{supplier ? 'Proveedores' : 'Clientes'}</h1>
       {data?.can_create && !editing && <button className="primary" onClick={() => {
         setEditing(true);
+        setSupplierCountry('CO');
+        setNitDuplicateWarning(false);
+        setNitDuplicateReviewed(false);
         setNotice('');
       }}>{supplier ? 'Nuevo proveedor' : 'Nuevo cliente'}</button>}
     </div>
@@ -180,17 +216,32 @@ export function Directory({ token, kind }: { token: string; kind: DirectoryKind 
       <h2>{supplier ? 'Nuevo proveedor' : 'Nuevo cliente'}</h2>
       <label>Nombre<input name="name" maxLength={160} required autoFocus /></label>
       <label>Tipo<select name="type" defaultValue={supplier ? 'company' : 'person'}><option value="person">Persona</option><option value="company">Empresa</option></select></label>
-      <label>Código de país<input name="country" defaultValue="CO" pattern="[A-Za-z]{2}" maxLength={2} required /></label>
+      <label>Código de país<input name="country" value={supplierCountry} onChange={(event) => {
+        const next = event.target.value.toUpperCase();
+        setSupplierCountry(next);
+        setNitDuplicateWarning(false);
+        setNitDuplicateReviewed(false);
+        attempt.current = null;
+      }} pattern="[A-Za-z]{2}" maxLength={2} required /></label>
       <label>Teléfono (opcional)<input name="phone" type="tel" maxLength={32} /></label>
       <label>Correo electrónico (opcional)<input name="email" type="email" maxLength={254} /></label>
+      {supplier && supplierCountry === 'CO' && <label>NIT (opcional)<input name="nit" inputMode="numeric"
+        pattern="[0-9 .-]{5,24}" maxLength={24} aria-describedby="supplier-nit-help"
+        onChange={() => { setNitDuplicateWarning(false); setNitDuplicateReviewed(false); attempt.current = null; }} />
+        <span id="supplier-nit-help" className="field-help">Se normaliza para detectar coincidencias. No se verifica ante la DIAN.</span>
+      </label>}
       {supplier && <label>Moneda<select name="currency">
         {data?.currencies.map((currency) => <option key={currency.code} value={currency.code}>{currency.code} · {currency.name}</option>)}
       </select></label>}
+      {nitDuplicateWarning && <label className="notice"><input type="checkbox" checked={nitDuplicateReviewed}
+        onChange={(event) => setNitDuplicateReviewed(event.target.checked)} /> Revisé el posible duplicado y quiero registrar el proveedor sin fusionar fichas.</label>}
       <div className="catalog-actions">
-        <button className="primary" disabled={saving}>{saving ? 'Guardando…' : 'Guardar'}</button>
+        <button className="primary" disabled={saving || (nitDuplicateWarning && !nitDuplicateReviewed)}>{saving ? 'Guardando…' : nitDuplicateReviewed ? 'Confirmar proveedor' : 'Guardar'}</button>
         <button className="secondary" type="button" disabled={saving} onClick={() => {
           setEditing(false);
           setError('');
+          setNitDuplicateWarning(false);
+          setNitDuplicateReviewed(false);
           attempt.current = null;
         }}>Cancelar</button>
       </div>

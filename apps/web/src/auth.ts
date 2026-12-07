@@ -11,7 +11,7 @@ const publishableKey = import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY?.trim();
 export const authConfigured = Boolean(publishableKey && publishableKey.startsWith('sb_publishable_'));
 
 export class AuthError extends Error {
-  constructor(readonly status: number) {
+  constructor(readonly status: number, readonly code?: string) {
     super('La solicitud no pudo completarse.');
   }
 }
@@ -37,7 +37,14 @@ export async function request<T>(path: string, body?: object, token?: string, me
     redirect: 'error',
     signal: AbortSignal.timeout(12_000),
   });
-  if (!response.ok) throw new AuthError(response.status);
+  if (!response.ok) {
+    let code: string | undefined;
+    try {
+      const payload = await response.json() as { code?: unknown };
+      if (typeof payload.code === 'string') code = payload.code;
+    } catch { /* Error details are optional; callers use status as a fallback. */ }
+    throw new AuthError(response.status, code);
+  }
   return response.status === 204 ? undefined as T : response.json();
 }
 

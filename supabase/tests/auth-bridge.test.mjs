@@ -396,6 +396,11 @@ async function createParty(key, kind, name, phone = null, currency = null) {
     [key, kind, name, phone, currency],
   ))[0].party;
 }
+async function createSupplierWithNit(key, name, nit, reviewed = false, currency = 'COP') {
+  return (await authRequest({}, `select public.create_supplier_with_nit(
+      $1, 'company', $2, 'CO', null, null, $3, $4, $5
+    ) as supplier`, [key, name, currency, nit, reviewed]))[0].supplier;
+}
 const categoryList = async () => (await authRequest({}, 'select public.supplier_category_list() as result'))[0].result;
 const createSupplierCategory = async (key, name) => (await authRequest({},
   'select public.create_supplier_category($1, $2) as result', [key, name]))[0].result;
@@ -419,6 +424,38 @@ test('registra clientes y proveedores sin inventar contacto ni documento', () =>
   await assert.rejects(createParty('00000000-0000-4000-8000-000000000063', 'customer', 'Cliente sintético', '+573005550101'), { code: '23505' });
   await db.exec('rollback to savepoint before_duplicate_party');
   assert.equal((await directory('customer')).entries.length, 1);
+}));
+
+test('el mismo NIT advierte, exige revisión explícita y nunca fusiona fichas', () => fixture(async () => {
+  await grantCatalogRole('administrator');
+  const first = await createSupplierWithNit('00000000-0000-4000-8000-0000000000e9', 'Proveedor NIT A', '900.123.456-7');
+  await db.exec('savepoint nit_duplicate_warning');
+  await assert.rejects(createSupplierWithNit('00000000-0000-4000-8000-0000000000ea', 'Proveedor NIT B', '9001234567'), { code: 'P1001' });
+  await db.exec('rollback to savepoint nit_duplicate_warning');
+
+  const secondKey = '00000000-0000-4000-8000-0000000000eb';
+  const second = await createSupplierWithNit(secondKey, 'Proveedor NIT B', '9001234567', true);
+  assert.notEqual(first.id, second.id);
+  assert.deepEqual(await createSupplierWithNit(secondKey, 'Proveedor NIT B', '9001234567', true), second);
+
+  const { rows: [{ total }] } = await db.query("select count(*)::integer as total from crm.party_identifier where country_code = 'CO' and kind = 'NIT' and normalized_value = '9001234567'");
+  assert.equal(total, 2);
+  assert.equal(Object.hasOwn((await directory('supplier')).entries[0], 'nit'), false);
+  const { rows } = await db.query("select result from core.operation where kind = 'create_supplier_with_nit'");
+  assert.equal(rows.length, 2);
+  assert.ok(rows.every(({ result }) => JSON.stringify(result).includes('id') && !JSON.stringify(result).includes('9001234567')));
+}));
+
+test('el NIT no es visible directamente ni puede registrarlo un rol sin permiso de compras', () => fixture(async () => {
+  const { rows: [rights] } = await db.query(`
+    select has_table_privilege('authenticated', 'crm.party_identifier', 'select') as can_read,
+      has_table_privilege('authenticated', 'crm.party_identifier', 'insert') as can_insert
+  `);
+  assert.deepEqual(rights, { can_read: false, can_insert: false });
+  await db.exec('savepoint supplier_nit_denied');
+  await assert.rejects(createSupplierWithNit('00000000-0000-4000-8000-0000000000ec', 'Proveedor no autorizado', '9001234567'), { code: '42501' });
+  await db.exec('rollback to savepoint supplier_nit_denied');
+  assert.equal((await db.query('select count(*)::integer as total from buy.supplier')).rows[0].total, 0);
 }));
 
 test('proveedores acepta monedas adicionales aprobadas y expone solo códigos activos', () => fixture(async () => {
