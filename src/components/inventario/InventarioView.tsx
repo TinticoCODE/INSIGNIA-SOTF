@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useMemo, useState } from 'react';
 import {
   Plus,
   AlertTriangle,
@@ -12,6 +12,9 @@ import {
   ChevronDown,
   ChevronUp,
   RefreshCw,
+  Search,
+  Upload,
+  Download,
 } from 'lucide-react';
 import { useStore } from '../../context/StoreContext';
 import { formatDateShort, formatMoney } from '../../utils/format';
@@ -29,6 +32,7 @@ export const InventarioView: React.FC = () => {
     settings,
     addCategory,
     addProduct,
+    importProductsBulk,
     updateProduct,
     recordMovement,
     updateProductLotCost,
@@ -37,6 +41,12 @@ export const InventarioView: React.FC = () => {
   } = useStore();
 
   const [tab, setTab] = useState<'productos' | 'movimientos' | 'categorias'>('productos');
+  const [invSearch, setInvSearch] = useState('');
+  const [invCatFilter, setInvCatFilter] = useState('ALL');
+  const [invStockFilter, setInvStockFilter] = useState<'ALL' | 'LOW' | 'OUT' | 'IN_STOCK'>('ALL');
+  const [invSupFilter, setInvSupFilter] = useState('ALL');
+  const [page, setPage] = useState(1);
+  const PAGE_SIZE = 20;
   const [expandedLotsId, setExpandedLotsId] = useState<string | null>(null);
   const [editingLotKey, setEditingLotKey] = useState<string | null>(null);
   const [editingLotCost, setEditingLotCost] = useState<number>(0);
@@ -174,6 +184,104 @@ export const InventarioView: React.FC = () => {
     (iss) => iss.kind === 'COLOR_MISMATCH' || iss.kind === 'NEGATIVE_STOCK'
   );
 
+  const filteredProducts = useMemo(() => {
+    const q = invSearch.trim().toLowerCase();
+    return products.filter((p) => {
+      if (invCatFilter !== 'ALL' && p.category_id !== invCatFilter) return false;
+      if (invSupFilter !== 'ALL' && (p.supplier_id || '') !== invSupFilter) return false;
+      if (invStockFilter === 'LOW' && !(p.stock_current > 0 && p.stock_current <= p.stock_min)) {
+        return false;
+      }
+      if (invStockFilter === 'OUT' && p.stock_current > 0) return false;
+      if (invStockFilter === 'IN_STOCK' && p.stock_current <= 0) return false;
+      if (!q) return true;
+      const inSku = p.sku.toLowerCase().includes(q);
+      const inName = p.name.toLowerCase().includes(q);
+      const inLot = (p.lot || '').toLowerCase().includes(q);
+      const inColors = (p.colorVariants || []).some((cv) => cv.color.toLowerCase().includes(q));
+      return inSku || inName || inLot || inColors;
+    });
+  }, [products, invSearch, invCatFilter, invSupFilter, invStockFilter]);
+
+  const totalPages = Math.max(1, Math.ceil(filteredProducts.length / PAGE_SIZE));
+  const safePage = Math.min(page, totalPages);
+  const paginatedProducts = useMemo(
+    () => filteredProducts.slice((safePage - 1) * PAGE_SIZE, safePage * PAGE_SIZE),
+    [filteredProducts, safePage]
+  );
+
+  const handleDownloadCsvTemplate = () => {
+    const csv =
+      'SKU,Nombre,Categoria,Costo,PrecioVenta,Stock,StockMinimo,Color,Lote\n' +
+      'TRM-20-NEG,Termo 20 oz Clásico,Termos 20 oz,28000,68000,15,5,Negro Mate,Inicial\n' +
+      'TRM-30-AZU,Termo 30 oz Deportivo,Termos 30 oz,34000,82000,10,4,Azul Rey,Inicial\n';
+    const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = 'plantilla_inventario_insignia.csv';
+    a.click();
+    URL.revokeObjectURL(url);
+  };
+
+  const handleBulkCsvUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    e.target.value = '';
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = () => {
+      try {
+        const text = String(reader.result || '').replace(/^\uFEFF/, '');
+        const lines = text
+          .split(/\r?\n/)
+          .map((l) => l.trim())
+          .filter(Boolean);
+        if (lines.length < 2) {
+          setRecalcNotice('El archivo CSV debe tener encabezado y al menos una fila de producto.');
+          return;
+        }
+        const delimiter = lines[0].includes(';') && !lines[0].includes(',') ? ';' : ',';
+        const rows = lines.slice(1);
+        const toImport: Omit<Product, 'id'>[] = [];
+        rows.forEach((line) => {
+          const cols = line.split(delimiter).map((c) => c.trim().replace(/^"|"$/g, ''));
+          const [skuVal, nameVal, catVal, costVal, saleVal, stockVal, minVal, colorVal, lotVal] = cols;
+          if (!skuVal || !nameVal) return;
+          const matchedCat =
+            categories.find((c) => c.name.toLowerCase() === (catVal || '').toLowerCase()) ||
+            categories[0];
+          const qtyNum = Math.max(0, Number(stockVal || 0) || 0);
+          const cleanColor = colorVal?.trim();
+          toImport.push({
+            sku: skuVal.toUpperCase(),
+            name: nameVal,
+            category_id: matchedCat?.id || 'cat-termos-20',
+            cost_price: Math.max(0, Number(costVal || 0) || 0),
+            base_sale_price: Math.max(0, Number(saleVal || 0) || 0),
+            stock_current: qtyNum,
+            stock_reserved: 0,
+            stock_min: Math.max(0, Number(minVal || 5) || 5),
+            color: cleanColor || undefined,
+            colorVariants: cleanColor ? [{ color: cleanColor, quantity: qtyNum }] : undefined,
+            lot: lotVal?.trim() || 'Inicial',
+            attributes: {},
+          });
+        });
+        const res = importProductsBulk(toImport);
+        setRecalcNotice(
+          res.ok
+            ? `Carga masiva completada: ${res.added} producto(s) importados desde "${file.name}".`
+            : res.error || 'No se pudieron importar los productos.'
+        );
+        setPage(1);
+        setTimeout(() => setRecalcNotice(null), 6000);
+      } catch {
+        setRecalcNotice('Error al leer el archivo CSV/Excel. Verifica el formato e inténtalo de nuevo.');
+      }
+    };
+    reader.readAsText(file);
+  };
+
   const movLabel: Record<InventoryMovementType, { text: string; cls: string }> = {
     IN_PURCHASE: { text: 'Entrada compra', cls: 'text-emerald-400' },
     OUT_SALE: { text: 'Salida venta', cls: 'text-blue-400' },
@@ -210,6 +318,26 @@ export const InventarioView: React.FC = () => {
               {t}
             </button>
           ))}
+          <button
+            type="button"
+            onClick={handleDownloadCsvTemplate}
+            className="inline-flex items-center gap-1 rounded-lg border border-zinc-700 px-2.5 py-1.5 text-xs font-medium text-zinc-300 hover:bg-zinc-800"
+            title="Descargar plantilla CSV compatible con Excel"
+          >
+            <Download className="h-3.5 w-3.5" /> Plantilla CSV
+          </button>
+          <label
+            className="inline-flex cursor-pointer items-center gap-1 rounded-lg border border-emerald-500/40 bg-emerald-500/10 px-2.5 py-1.5 text-xs font-medium text-[#22C55E] hover:bg-emerald-500/20"
+            title="Importar productos masivamente desde CSV / Excel"
+          >
+            <Upload className="h-3.5 w-3.5" /> Importar CSV
+            <input
+              type="file"
+              accept=".csv,text/csv"
+              onChange={handleBulkCsvUpload}
+              className="hidden"
+            />
+          </label>
           <button
             type="button"
             onClick={() => {
@@ -434,31 +562,96 @@ export const InventarioView: React.FC = () => {
       )}
 
       {tab === 'productos' && (
-        <div
-          className="overflow-x-auto rounded-xl border"
-          style={{ backgroundColor: 'var(--bg-card)', borderColor: 'var(--border-subtle)' }}
-        >
-          <table className="w-full text-left text-xs">
-            <thead className="border-b border-zinc-800 text-[11px] uppercase text-zinc-500">
-              <tr>
-                <th className="px-4 py-3">SKU</th>
-                <th className="px-4 py-3">Producto</th>
-                <th className="px-4 py-3">Colores / Lote</th>
-                <th className="px-4 py-3">Categoría</th>
-                <th className="px-4 py-3">Costo / Venta</th>
-                <th className="px-4 py-3">Stock</th>
-                <th className="px-4 py-3 text-right">Acciones</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-zinc-800/70">
-              {products.length === 0 ? (
+        <div className="space-y-3">
+          {/* Search & Specific Filters Bar */}
+          <div
+            className="grid grid-cols-1 gap-2.5 rounded-xl border p-3 sm:grid-cols-2 lg:grid-cols-5"
+            style={{ backgroundColor: 'var(--bg-card)', borderColor: 'var(--border-subtle)' }}
+          >
+            <div className="relative lg:col-span-2">
+              <Search className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-zinc-500" />
+              <input
+                value={invSearch}
+                onChange={(e) => {
+                  setInvSearch(e.target.value);
+                  setPage(1);
+                }}
+                placeholder="Filtrar por SKU, nombre, color o lote..."
+                className="w-full rounded-lg border border-zinc-800 bg-[#0D0E12] py-1.5 pl-8 pr-3 text-xs text-zinc-100"
+              />
+            </div>
+            <select
+              value={invCatFilter}
+              onChange={(e) => {
+                setInvCatFilter(e.target.value);
+                setPage(1);
+              }}
+              className="rounded-lg border border-zinc-800 bg-[#0D0E12] px-2.5 py-1.5 text-xs text-zinc-200"
+            >
+              <option value="ALL">Todas las categorías</option>
+              {categories.map((c) => (
+                <option key={c.id} value={c.id}>
+                  {c.name}
+                </option>
+              ))}
+            </select>
+            <select
+              value={invStockFilter}
+              onChange={(e) => {
+                setInvStockFilter(e.target.value as 'ALL' | 'LOW' | 'OUT' | 'IN_STOCK');
+                setPage(1);
+              }}
+              className="rounded-lg border border-zinc-800 bg-[#0D0E12] px-2.5 py-1.5 text-xs text-zinc-200"
+            >
+              <option value="ALL">Todo el stock ({products.length})</option>
+              <option value="IN_STOCK">Con existencias</option>
+              <option value="LOW">Stock bajo (≤ mínimo)</option>
+              <option value="OUT">Agotados (0 uds)</option>
+            </select>
+            <select
+              value={invSupFilter}
+              onChange={(e) => {
+                setInvSupFilter(e.target.value);
+                setPage(1);
+              }}
+              className="rounded-lg border border-zinc-800 bg-[#0D0E12] px-2.5 py-1.5 text-xs text-zinc-200"
+            >
+              <option value="ALL">Todos los proveedores</option>
+              {suppliers.map((s) => (
+                <option key={s.id} value={s.id}>
+                  {s.name}
+                </option>
+              ))}
+            </select>
+          </div>
+
+          <div
+            className="overflow-x-auto rounded-xl border"
+            style={{ backgroundColor: 'var(--bg-card)', borderColor: 'var(--border-subtle)' }}
+          >
+            <table className="w-full text-left text-xs">
+              <thead className="border-b border-zinc-800 text-[11px] uppercase text-zinc-500">
                 <tr>
-                  <td colSpan={7} className="px-4 py-6 text-center text-zinc-500">
-                    No hay productos registrados. Haz clic en "+ Nuevo Producto" para empezar.
-                  </td>
+                  <th className="px-4 py-3">SKU</th>
+                  <th className="px-4 py-3">Producto</th>
+                  <th className="px-4 py-3">Colores / Lote</th>
+                  <th className="px-4 py-3">Categoría</th>
+                  <th className="px-4 py-3">Costo / Venta</th>
+                  <th className="px-4 py-3">Stock</th>
+                  <th className="px-4 py-3 text-right">Acciones</th>
                 </tr>
-              ) : (
-                products.map((p) => {
+              </thead>
+              <tbody className="divide-y divide-zinc-800/70">
+                {paginatedProducts.length === 0 ? (
+                  <tr>
+                    <td colSpan={7} className="px-4 py-6 text-center text-zinc-500">
+                      {products.length === 0
+                        ? 'No hay productos registrados. Haz clic en "+ Nuevo Producto" o "Importar CSV" para empezar.'
+                        : 'Ningún producto coincide con los filtros seleccionados.'}
+                    </td>
+                  </tr>
+                ) : (
+                  paginatedProducts.map((p) => {
                   const cat = categories.find((c) => c.id === p.category_id);
                   const isLow = p.stock_current <= p.stock_min;
                   const lots = p.lots || [];
@@ -663,9 +856,42 @@ export const InventarioView: React.FC = () => {
                     </React.Fragment>
                   );
                 })
-              )}
-            </tbody>
-          </table>
+                )}
+              </tbody>
+            </table>
+
+            {/* Pagination Footer */}
+            {filteredProducts.length > 0 && (
+              <div className="flex flex-wrap items-center justify-between gap-2 border-t border-zinc-800 px-4 py-2.5 text-[11px] text-zinc-400">
+                <span>
+                  Mostrando {(safePage - 1) * PAGE_SIZE + 1}–
+                  {Math.min(safePage * PAGE_SIZE, filteredProducts.length)} de{' '}
+                  <strong className="text-zinc-200">{filteredProducts.length}</strong> producto(s)
+                </span>
+                <div className="flex items-center gap-2">
+                  <button
+                    type="button"
+                    disabled={safePage <= 1}
+                    onClick={() => setPage((p) => Math.max(1, p - 1))}
+                    className="rounded border border-zinc-700 px-2.5 py-1 text-zinc-200 hover:bg-zinc-800 disabled:opacity-40"
+                  >
+                    Anterior
+                  </button>
+                  <span className="text-zinc-300">
+                    Página {safePage} / {totalPages}
+                  </span>
+                  <button
+                    type="button"
+                    disabled={safePage >= totalPages}
+                    onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
+                    className="rounded border border-zinc-700 px-2.5 py-1 text-zinc-200 hover:bg-zinc-800 disabled:opacity-40"
+                  >
+                    Siguiente
+                  </button>
+                </div>
+              </div>
+            )}
+          </div>
         </div>
       )}
 

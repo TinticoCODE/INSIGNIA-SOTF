@@ -3,6 +3,7 @@ import { doc, onSnapshot, setDoc } from 'firebase/firestore';
 import { fetchUsdToCopRate } from '../services/exchangeRate';
 import { db, isFirebaseConfigured } from '../services/firebase';
 import { computeFinancialMetrics, type ReconciliationIssue, type UnifiedFinancialMetrics } from '../utils/financeEngine';
+import { getLocalDateIso } from '../utils/format';
 import {
   canDistributeProfit,
   canManageFinance,
@@ -85,6 +86,7 @@ interface StoreContextValue extends StoreState {
   // Categories & Products
   addCategory: (cat: Omit<Category, 'id'>) => void;
   addProduct: (prod: Omit<Product, 'id'>) => Product;
+  importProductsBulk: (items: Omit<Product, 'id'>[]) => { ok: boolean; added: number; error?: string };
   updateProduct: (id: string, partial: Partial<Product>) => void;
   recordMovement: (
     productId: string,
@@ -144,13 +146,22 @@ interface StoreContextValue extends StoreState {
   addSupplier: (supplier: Omit<Supplier, 'id'>) => void;
   createPurchaseOrder: (
     po: Omit<PurchaseOrder, 'id' | 'folio' | 'created_at' | 'status'>
-  ) => void;
+  ) => { ok: boolean; error?: string };
   // Finance & Profit Distribution
   addExpense: (exp: Omit<Expense, 'id' | 'created_at'>) => { ok: boolean; error?: string };
   toggleClosedPeriod: (period: string) => { ok: boolean; error?: string };
-  addAsset: (asset: { name: string; purchase_value: number; useful_life_months: number }) => void;
+  addAsset: (asset: {
+    name: string;
+    purchase_value: number;
+    useful_life_months: number;
+  }) => { ok: boolean; error?: string };
   injectCapital: (accountId: string, amount: number, notes: string) => { ok: boolean; error?: string };
-  transferBetweenAccounts: (fromId: string, toId: string, amount: number, notes: string) => void;
+  transferBetweenAccounts: (
+    fromId: string,
+    toId: string,
+    amount: number,
+    notes: string
+  ) => { ok: boolean; error?: string };
   updateFundPercentages: (updates: { id: string; percentage: number }[]) => boolean;
   distributeProfit: (amount: number) => { ok: boolean; error?: string };
   // Marketing & Team & Backup
@@ -684,6 +695,35 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     setState(createInitialStateForUser(user));
   };
 
+  /**
+   * Validación centralizada de cierre contable mensual para TODA operación que afecte
+   * cuentas, ingresos, costos, gastos, aportes, transferencias, compras, mermas o utilidades.
+   */
+  const assertOpenPeriod = (
+    actionLabel: string,
+    targetDateIso?: string
+  ): { ok: boolean; error?: string } => {
+    const closed = state.settings.closedPeriods || [];
+    if (closed.length === 0) return { ok: true };
+    const currentPeriod = getLocalDateIso().slice(0, 7);
+    if (closed.includes(currentPeriod)) {
+      return {
+        ok: false,
+        error: `El período contable ${currentPeriod} está cerrado. No se puede ${actionLabel} hasta reabrir el período en Finanzas.`,
+      };
+    }
+    if (targetDateIso) {
+      const targetPeriod = targetDateIso.slice(0, 7);
+      if (closed.includes(targetPeriod)) {
+        return {
+          ok: false,
+          error: `El período contable ${targetPeriod} está cerrado. No se puede ${actionLabel} sobre un mes cerrado.`,
+        };
+      }
+    }
+    return { ok: true };
+  };
+
   const addCategory = (cat: Omit<Category, 'id'>) => {
     const newCat: Category = { ...cat, id: `cat-${Date.now()}` };
     setState((prev) => ({
@@ -744,6 +784,63 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     }));
   };
 
+  const importProductsBulk = (
+    items: Omit<Product, 'id'>[]
+  ): { ok: boolean; added: number; error?: string } => {
+    if (!canManageInventory(state.settings.userRole)) {
+      return { ok: false, added: 0, error: 'Tu rol no tiene permiso para importar inventario.' };
+    }
+    if (items.length === 0) {
+      return { ok: false, added: 0, error: 'No hay productos válidos para importar.' };
+    }
+    const now = new Date().toISOString();
+    const baseTs = Date.now();
+    const built: Product[] = items.map((prod, idx) => {
+      const initialLotName = prod.lot?.trim() || 'Inicial';
+      const initialLots: ProductLot[] =
+        prod.colorVariants && prod.colorVariants.length > 0
+          ? prod.colorVariants
+              .filter((cv) => cv.quantity > 0)
+              .map((cv, cIdx) => ({
+                id: `lot-${baseTs}-${idx}-${cIdx}`,
+                lot: initialLotName,
+                color: cv.color,
+                quantity: cv.quantity,
+                unit_cost: prod.cost_price,
+                created_at: now,
+              }))
+          : prod.stock_current > 0
+          ? [
+              {
+                id: `lot-${baseTs}-${idx}-0`,
+                lot: initialLotName,
+                color: prod.color || 'Estándar',
+                quantity: prod.stock_current,
+                unit_cost: prod.cost_price,
+                created_at: now,
+              },
+            ]
+          : [];
+      return {
+        ...prod,
+        id: `prod-${baseTs}-${idx}`,
+        lot: initialLotName,
+        lots: initialLots,
+      };
+    });
+
+    setState((prev) => ({
+      ...prev,
+      products: [...built, ...prev.products],
+      auditLogs: makeAudit(
+        prev,
+        `Importó masivamente ${built.length} producto(s) desde CSV/Excel`,
+        'Inventario'
+      ),
+    }));
+    return { ok: true, added: built.length };
+  };
+
   const recordMovement = (
     productId: string,
     type: InventoryMovementType,
@@ -756,6 +853,10 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
         ok: false,
         error: 'Sin conexión: no se pueden confirmar movimientos de inventario offline.',
       };
+    }
+    if (type === 'OUT_WASTE_MERMA') {
+      const periodCheck = assertOpenPeriod('registrar mermas');
+      if (!periodCheck.ok) return periodCheck;
     }
     const prod = state.products.find((p) => p.id === productId);
     if (!prod) return { ok: false, error: 'Producto no encontrado' };
@@ -892,6 +993,11 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
         ok: false,
         error: 'Sin conexión: no se pueden confirmar ventas u operaciones de inventario offline.',
       };
+    }
+
+    if (orderData.status !== 'COTIZACION' || orderData.paid_amount > 0) {
+      const periodCheck = assertOpenPeriod('registrar ventas o anticipos');
+      if (!periodCheck.ok) return periodCheck;
     }
 
     // Re-leer existencias más recientes de localStorage para bloquear sobreventa simultánea desde otra pestaña
@@ -1074,13 +1180,8 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     if (!target || target.status === 'CANCELADO') {
       return { ok: false, error: 'El pedido no existe o ya está cancelado.' };
     }
-    const orderPeriod = target.created_at.slice(0, 7);
-    if ((state.settings.closedPeriods || []).includes(orderPeriod)) {
-      return {
-        ok: false,
-        error: `El período contable ${orderPeriod} está cerrado. Reábrelo en Finanzas antes de modificar este pedido.`,
-      };
-    }
+    const periodCheck = assertOpenPeriod('cancelar este pedido', target.created_at);
+    if (!periodCheck.ok) return periodCheck;
     const wasQuote = target.status === 'COTIZACION';
 
     setState((prev) => {
@@ -1202,6 +1303,8 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     if (existing.status === 'COTIZACION') {
       return { ok: false, error: 'Convierte la cotización en pedido antes de liquidar el saldo.' };
     }
+    const periodCheck = assertOpenPeriod('registrar abonos o pagos');
+    if (!periodCheck.ok) return periodCheck;
 
     setState((prev) => {
       const target = prev.orders.find((o) => o.id === orderId);
@@ -1258,13 +1361,8 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     if (target.reversed || target.category === 'REVERSION') {
       return { ok: false, error: 'Este asiento ya fue revertido o es una reversión.' };
     }
-    const entryPeriod = target.date.slice(0, 7);
-    if ((state.settings.closedPeriods || []).includes(entryPeriod)) {
-      return {
-        ok: false,
-        error: `El período contable ${entryPeriod} está cerrado. No se permiten reversiones sobre meses cerrados.`,
-      };
-    }
+    const periodCheck = assertOpenPeriod('revertir asientos contables', target.date);
+    if (!periodCheck.ok) return periodCheck;
 
     // Validación previa si es reversión de COMPRA: no permitir stock negativo si ya se vendió
     const matchedPo =
@@ -1725,7 +1823,12 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
 
   const createPurchaseOrder = (
     poData: Omit<PurchaseOrder, 'id' | 'folio' | 'created_at' | 'status'>
-  ) => {
+  ): { ok: boolean; error?: string } => {
+    if (!canManageInventory(state.settings.userRole)) {
+      return { ok: false, error: 'Tu rol no tiene permiso para registrar compras.' };
+    }
+    const periodCheck = assertOpenPeriod('registrar compras a proveedores');
+    if (!periodCheck.ok) return periodCheck;
     const folio = `OC-2026-0${state.purchaseOrders.length + 1}`;
     const newPo: PurchaseOrder = {
       ...poData,
@@ -1848,6 +1951,7 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
       ],
       auditLogs: makeAudit(prev, `Recibió orden de compra ${folio}`, 'Proveedores'),
     }));
+    return { ok: true };
   };
 
   const addExpense = (
@@ -1856,13 +1960,8 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     if (!canManageFinance(state.settings.userRole)) {
       return { ok: false, error: 'Tu rol no tiene permiso para registrar gastos.' };
     }
-    const currentPeriod = new Date().toISOString().slice(0, 7);
-    if ((state.settings.closedPeriods || []).includes(currentPeriod)) {
-      return {
-        ok: false,
-        error: `El período contable ${currentPeriod} está cerrado. Reábrelo para registrar nuevos gastos.`,
-      };
-    }
+    const periodCheck = assertOpenPeriod('registrar gastos operativos');
+    if (!periodCheck.ok) return periodCheck;
     const newExp: Expense = {
       ...expData,
       id: `exp-${Date.now()}`,
@@ -1946,10 +2045,8 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     if (!target || target.status === 'CANCELADO' || target.status === 'COTIZACION') {
       return { ok: false, error: 'Solo se pueden registrar devoluciones o garantías en pedidos activos o entregados.' };
     }
-    const currentPeriod = new Date().toISOString().slice(0, 7);
-    if ((state.settings.closedPeriods || []).includes(currentPeriod)) {
-      return { ok: false, error: `El período contable ${currentPeriod} está cerrado.` };
-    }
+    const periodCheck = assertOpenPeriod('registrar devoluciones o garantías', target.created_at);
+    if (!periodCheck.ok) return periodCheck;
 
     const qty = Math.max(0, Number(params.quantity || 0));
 
@@ -2141,8 +2238,16 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     return { ok: true };
   };
 
-  const addAsset = (asset: { name: string; purchase_value: number; useful_life_months: number }) => {
-    if (!canManageFinance(state.settings.userRole)) return;
+  const addAsset = (asset: {
+    name: string;
+    purchase_value: number;
+    useful_life_months: number;
+  }): { ok: boolean; error?: string } => {
+    if (!canManageFinance(state.settings.userRole)) {
+      return { ok: false, error: 'Tu rol no tiene permiso para registrar activos.' };
+    }
+    const periodCheck = assertOpenPeriod('registrar activos fijos');
+    if (!periodCheck.ok) return periodCheck;
     const monthly =
       asset.useful_life_months > 0
         ? Math.round(asset.purchase_value / asset.useful_life_months)
@@ -2153,13 +2258,14 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
       purchase_value: asset.purchase_value,
       useful_life_months: asset.useful_life_months,
       monthly_depreciation: monthly,
-      purchased_at: new Date().toISOString().slice(0, 10),
+      purchased_at: getLocalDateIso(),
     };
     setState((prev) => ({
       ...prev,
       assets: [newAsset, ...prev.assets],
       auditLogs: makeAudit(prev, `Registró activo "${asset.name}"`, 'Finanzas'),
     }));
+    return { ok: true };
   };
 
   const injectCapital = (
@@ -2173,6 +2279,8 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     if (!navigator.onLine) {
       return { ok: false, error: 'Sin conexión: no se pueden confirmar aportes de capital offline.' };
     }
+    const periodCheck = assertOpenPeriod('registrar aportes de capital');
+    if (!periodCheck.ok) return periodCheck;
     if (amount <= 0) {
       return { ok: false, error: 'El monto del aporte debe ser mayor a $0.' };
     }
@@ -2216,9 +2324,19 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     toId: string,
     amount: number,
     notes: string
-  ) => {
-    if (!canManageFinance(state.settings.userRole)) return;
-    if (fromId === toId || amount <= 0) return;
+  ): { ok: boolean; error?: string } => {
+    if (!canManageFinance(state.settings.userRole)) {
+      return { ok: false, error: 'Tu rol no tiene permiso para transferir entre cuentas.' };
+    }
+    const periodCheck = assertOpenPeriod('transferir dinero entre cuentas');
+    if (!periodCheck.ok) return periodCheck;
+    if (fromId === toId || amount <= 0) {
+      return { ok: false, error: 'Selecciona dos cuentas distintas y un monto mayor a $0.' };
+    }
+    const fromAccCheck = state.accounts.find((a) => a.id === fromId);
+    if (!fromAccCheck || fromAccCheck.balance < amount) {
+      return { ok: false, error: 'Saldo insuficiente en la cuenta origen.' };
+    }
     setState((prev) => {
       const fromAcc = prev.accounts.find((a) => a.id === fromId);
       const toAcc = prev.accounts.find((a) => a.id === toId);
@@ -2250,6 +2368,7 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
         ),
       };
     });
+    return { ok: true };
   };
 
   const updateFundPercentages = (updates: { id: string; percentage: number }[]): boolean => {
@@ -2304,6 +2423,8 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
         error: 'Sin conexión: no se pueden confirmar operaciones financieras offline.',
       };
     }
+    const periodCheck = assertOpenPeriod('distribuir utilidades');
+    if (!periodCheck.ok) return periodCheck;
     if (amount <= 0) return { ok: false, error: 'El monto a distribuir debe ser mayor a 0.' };
     if (amount > financialMetrics.eligibleToDistribute) {
       return {
@@ -2394,6 +2515,8 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     if (!target || target.status !== 'COTIZACION') {
       return { ok: false, error: 'La orden no es una cotización activa.' };
     }
+    const periodCheck = assertOpenPeriod('convertir cotizaciones en pedidos');
+    if (!periodCheck.ok) return periodCheck;
     const stockCheck = validateOrderItemsStock(target.items, state.products);
     if (!stockCheck.ok || !stockCheck.normalizedItems) {
       return { ok: false, error: stockCheck.error || 'Stock insuficiente para convertir cotización.' };
@@ -2482,6 +2605,7 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
         addAuditLog,
         addCategory,
         addProduct,
+        importProductsBulk,
         updateProduct,
         recordMovement,
         updateProductLotCost,

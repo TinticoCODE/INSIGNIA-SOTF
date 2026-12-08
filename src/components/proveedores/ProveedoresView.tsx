@@ -45,6 +45,7 @@ export const ProveedoresView: React.FC = () => {
   const [poLot, setPoLot] = useState('');
   const [poNotes, setPoNotes] = useState('');
   const [poItems, setPoItems] = useState<DraftPoItem[]>([]);
+  const [poError, setPoError] = useState<string | null>(null);
 
   const effectivePoSupId =
     suppliers.some((s) => s.id === poSupId) ? poSupId : suppliers[0]?.id || '';
@@ -138,12 +139,17 @@ export const ProveedoresView: React.FC = () => {
       })
       .join(', ');
 
-    createPurchaseOrder({
+    setPoError(null);
+    const res = createPurchaseOrder({
       supplier_id: effectivePoSupId,
       total_cost: totalPoCost,
       notes: `${poNotes || 'Reabastecimiento'} · ${detailNotes}`,
       items: finalItems,
     });
+    if (!res.ok) {
+      setPoError(res.error || 'No se pudo registrar la orden de compra.');
+      return;
+    }
     setPoNotes('');
     setPoColor('');
     setPoLot('');
@@ -445,6 +451,11 @@ export const ProveedoresView: React.FC = () => {
               : 'Recibir en Inventario'}
           </button>
         </div>
+        {poError && (
+          <p className="rounded-lg border border-red-500/40 bg-red-500/10 px-3 py-2 text-xs text-red-300">
+            {poError}
+          </p>
+        )}
       </form>
 
       {/* Suppliers Grid */}

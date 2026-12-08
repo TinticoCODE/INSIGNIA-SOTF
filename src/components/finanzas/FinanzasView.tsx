@@ -65,7 +65,8 @@ export const FinanzasView: React.FC = () => {
   const [capAccId, setCapAccId] = useState(accounts[1]?.id || accounts[0]?.id || 'acc-banco');
   const [capAmount, setCapAmount] = useState(500000);
   const [capNotes, setCapNotes] = useState('Aporte desde cuenta personal');
-  const [capFeedback, setCapFeedback] = useState<string | null>(null);
+  const [capFeedback, setCapFeedback] = useState<{ ok: boolean; msg: string } | null>(null);
+  const [trFeedback, setTrFeedback] = useState<{ ok: boolean; msg: string } | null>(null);
 
   // Asset form
   const [assetName, setAssetName] = useState('');
@@ -115,7 +116,13 @@ export const FinanzasView: React.FC = () => {
 
   const handleTransfer = (e: React.FormEvent) => {
     e.preventDefault();
-    transferBetweenAccounts(fromId, toId, trAmount, 'Transferencia interna entre cuentas');
+    setTrFeedback(null);
+    const res = transferBetweenAccounts(fromId, toId, trAmount, 'Transferencia interna entre cuentas');
+    if (!res.ok) {
+      setTrFeedback({ ok: false, msg: res.error || 'No se pudo ejecutar la transferencia.' });
+    } else {
+      setTrFeedback({ ok: true, msg: 'Transferencia ejecutada y registrada en Libro Diario.' });
+    }
   };
 
   return (
@@ -436,9 +443,9 @@ export const FinanzasView: React.FC = () => {
                 setCapFeedback(null);
                 const res = injectCapital(capAccId, capAmount, capNotes);
                 if (!res.ok) {
-                  setCapFeedback(res.error || 'No se pudo registrar el aporte.');
+                  setCapFeedback({ ok: false, msg: res.error || 'No se pudo registrar el aporte.' });
                 } else {
-                  setCapFeedback('Capital inyectado y registrado en Libro Diario.');
+                  setCapFeedback({ ok: true, msg: 'Capital inyectado y registrado en Libro Diario.' });
                 }
               }}
               className="space-y-3 rounded-xl border border-emerald-500/30 p-4"
@@ -480,7 +487,15 @@ export const FinanzasView: React.FC = () => {
                 suffix="COP"
               />
               {capFeedback && (
-                <p className="text-[11px] font-medium text-[#22C55E]">{capFeedback}</p>
+                <p
+                  className={`rounded-lg border px-3 py-2 text-[11px] font-medium ${
+                    capFeedback.ok
+                      ? 'border-emerald-500/40 bg-emerald-500/10 text-[#22C55E]'
+                      : 'border-red-500/40 bg-red-500/10 text-red-300'
+                  }`}
+                >
+                  {capFeedback.msg}
+                </p>
               )}
               <button
                 type="submit"
@@ -533,6 +548,17 @@ export const FinanzasView: React.FC = () => {
                 prefix="$"
                 suffix="COP"
               />
+              {trFeedback && (
+                <p
+                  className={`rounded-lg border px-3 py-2 text-[11px] font-medium ${
+                    trFeedback.ok
+                      ? 'border-emerald-500/40 bg-emerald-500/10 text-[#22C55E]'
+                      : 'border-red-500/40 bg-red-500/10 text-red-300'
+                  }`}
+                >
+                  {trFeedback.msg}
+                </p>
+              )}
               <button
                 type="submit"
                 className="w-full rounded-lg bg-blue-600 py-2 text-xs font-semibold text-white hover:bg-blue-500"
