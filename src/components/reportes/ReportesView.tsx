@@ -165,13 +165,14 @@ export const ReportesView: React.FC = () => {
       0
     );
 
-    // Flujo de caja por cuenta a partir del libro diario no revertido en rango
+    // Flujo de caja por cuenta a partir del libro diario (incluye devoluciones y contraasientos reales)
     const accountFlows = accounts.map((acc) => {
       let inflow = 0;
       let outflow = 0;
       ledger
-        .filter((l) => !l.reversed && l.category !== 'REVERSION' && inRange(l.date))
+        .filter((l) => inRange(l.date))
         .forEach((l) => {
+          if (l.reversed && !ledger.some((rev) => rev.reference === `REV-${l.reference}`)) return;
           if (l.debit_account === acc.name) inflow += Math.max(0, l.amount);
           if (l.credit_account === acc.name) outflow += Math.max(0, l.amount);
         });
