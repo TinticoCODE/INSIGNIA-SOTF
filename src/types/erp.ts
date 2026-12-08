@@ -136,6 +136,8 @@ export interface OrderItem {
   engraving_service_id: string;
   quantity: number;
   unit_price: number;
+  product_unit_price?: number;
+  engraving_unit_price?: number;
   unit_cost: number;
   engraving_text: string;
   selected_color?: string;

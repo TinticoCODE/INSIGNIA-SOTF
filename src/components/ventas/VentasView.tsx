@@ -374,6 +374,8 @@ export const VentasView: React.FC<VentasViewProps> = ({
         engraving_service_id: srv.id,
         quantity: qty,
         unit_price,
+        product_unit_price: prod.base_sale_price,
+        engraving_unit_price: srv.extra_price,
         unit_cost: prod.cost_price,
         engraving_text: engravingText || 'Sin texto',
         selected_color: effectiveSelColor || undefined,
@@ -1833,10 +1835,30 @@ export const VentasView: React.FC<VentasViewProps> = ({
       {invoiceOrder && (() => {
         const liveOrder = orders.find((o) => o.id === invoiceOrder.id) || invoiceOrder;
         const cust = customers.find((c) => c.id === liveOrder.customer_id);
-        const itemsSubtotal = liveOrder.items.reduce(
-          (sum, it) => sum + it.unit_price * it.quantity,
-          0
-        );
+        const invoiceLineRows = liveOrder.items.map((it) => {
+          const p = products.find((x) => x.id === it.product_id);
+          const srv = engravingServices.find((s) => s.id === it.engraving_service_id);
+          const engravingUnitPrice =
+            typeof it.engraving_unit_price === 'number'
+              ? it.engraving_unit_price
+              : Math.min(it.unit_price, Math.max(0, srv?.extra_price ?? 0));
+          const productUnitPrice =
+            typeof it.product_unit_price === 'number'
+              ? it.product_unit_price
+              : Math.max(0, it.unit_price - engravingUnitPrice);
+          return {
+            it,
+            p,
+            srv,
+            productUnitPrice,
+            engravingUnitPrice,
+            lineProductsSubtotal: productUnitPrice * it.quantity,
+            lineEngravingSubtotal: engravingUnitPrice * it.quantity,
+            lineTotal: it.unit_price * it.quantity,
+          };
+        });
+        const productsSubtotal = invoiceLineRows.reduce((sum, r) => sum + r.lineProductsSubtotal, 0);
+        const engravingSubtotal = invoiceLineRows.reduce((sum, r) => sum + r.lineEngravingSubtotal, 0);
         const partialRefundsTotal = (liveOrder.returns || [])
           .filter((r) => r.type === 'DEVOLUCION_PARCIAL')
           .reduce((sum, r) => sum + r.amount, 0);
@@ -1906,10 +1928,16 @@ export const VentasView: React.FC<VentasViewProps> = ({
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-zinc-800/70 print:divide-zinc-300">
-                  {liveOrder.items.map((it) => {
-                    const p = products.find((x) => x.id === it.product_id);
-                    const srv = engravingServices.find((s) => s.id === it.engraving_service_id);
-                    return (
+                  {invoiceLineRows.map(
+                    ({
+                      it,
+                      p,
+                      srv,
+                      productUnitPrice,
+                      engravingUnitPrice,
+                      lineEngravingSubtotal,
+                      lineTotal,
+                    }) => (
                       <tr key={it.id}>
                         <td className="py-2 font-medium">{it.quantity}</td>
                         <td className="py-2">
@@ -1919,33 +1947,46 @@ export const VentasView: React.FC<VentasViewProps> = ({
                           </p>
                           <p className="text-[11px] text-zinc-400 print:text-zinc-600">
                             {srv?.name}
-                            {srv && srv.extra_price > 0
+                            {engravingUnitPrice > 0
                               ? ` (+${formatMoney(
-                                  srv.extra_price,
+                                  engravingUnitPrice,
                                   settings.currency,
                                   settings.exchangeRateCopPerUsd
-                                )})`
+                                )} c/u)`
                               : ''}{' '}
                             · "{it.engraving_text}"
                           </p>
                         </td>
                         <td className="py-2 text-right">
                           {formatMoney(
-                            it.unit_price,
+                            productUnitPrice,
                             settings.currency,
                             settings.exchangeRateCopPerUsd
                           )}
                         </td>
-                        <td className="py-2 text-right font-semibold">
-                          {formatMoney(
-                            it.unit_price * it.quantity,
-                            settings.currency,
-                            settings.exchangeRateCopPerUsd
+                        <td className="py-2 text-right">
+                          <p className="font-semibold">
+                            {formatMoney(
+                              lineTotal,
+                              settings.currency,
+                              settings.exchangeRateCopPerUsd
+                            )}
+                          </p>
+                          {lineEngravingSubtotal > 0 && (
+                            <p className="text-[10px] text-zinc-400 print:text-zinc-600">
+                              incl.{' '}
+                              {formatMoney(
+                                lineEngravingSubtotal,
+                                settings.currency,
+                                settings.exchangeRateCopPerUsd
+                              )}{' '}
+                              grabado
+                            </p>
                           )}
                         </td>
                       </tr>
-                    );
-                  })}
+                    )
+                  )}
                 </tbody>
               </table>
 
@@ -1964,9 +2005,25 @@ export const VentasView: React.FC<VentasViewProps> = ({
                   <div className="flex justify-between text-zinc-400 print:text-zinc-700">
                     <span>Subtotal productos:</span>
                     <span>
-                      {formatMoney(itemsSubtotal, settings.currency, settings.exchangeRateCopPerUsd)}
+                      {formatMoney(
+                        productsSubtotal,
+                        settings.currency,
+                        settings.exchangeRateCopPerUsd
+                      )}
                     </span>
                   </div>
+                  {engravingSubtotal > 0 && (
+                    <div className="flex justify-between text-zinc-400 print:text-zinc-700">
+                      <span>(+) Grabado / personalización:</span>
+                      <span>
+                        +{formatMoney(
+                          engravingSubtotal,
+                          settings.currency,
+                          settings.exchangeRateCopPerUsd
+                        )}
+                      </span>
+                    </div>
+                  )}
                   {liveOrder.discount_amount > 0 && (
                     <div className="flex justify-between text-emerald-400 print:text-zinc-700">
                       <span>(-) Descuento:</span>
