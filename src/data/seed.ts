@@ -21,6 +21,7 @@ export const DEFAULT_SETTINGS: AppSettings = {
   businessName: 'Insignia Studio',
   businessNit: '',
   businessPhone: '',
+  businessEmail: '',
   businessAddress: 'Colombia',
   accentColor: '#8B5CF6',
   userName: 'Propietario',

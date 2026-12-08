@@ -89,6 +89,21 @@ export const ConfiguracionView: React.FC<ConfiguracionViewProps> = ({ onOpenOnbo
             />
           </div>
           <div>
+            <label className="mb-1 block text-xs text-zinc-400">
+              Correo comercial (Facturas y Cotizaciones){' '}
+              {!settings.businessEmail && (
+                <span className="text-amber-400">(Por completar antes de imprimir)</span>
+              )}
+            </label>
+            <input
+              type="email"
+              placeholder="Ej. ventas@insigniastudio.co"
+              value={settings.businessEmail || ''}
+              onChange={(e) => updateSettings({ businessEmail: e.target.value })}
+              className="w-full rounded-lg border border-zinc-800 bg-[#0D0E12] px-3 py-2 text-xs text-zinc-100"
+            />
+          </div>
+          <div>
             <label className="mb-1 block text-xs text-zinc-400">Dirección comercial</label>
             <input
               type="text"

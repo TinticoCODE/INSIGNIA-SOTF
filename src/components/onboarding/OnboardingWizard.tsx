@@ -50,6 +50,7 @@ export const OnboardingWizard: React.FC<OnboardingWizardProps> = ({ onClose }) =
   const [userName, setUserName] = useState(settings.userName || 'Propietario');
   const [businessNit, setBusinessNit] = useState(settings.businessNit || '');
   const [businessPhone, setBusinessPhone] = useState(settings.businessPhone || '');
+  const [businessEmail, setBusinessEmail] = useState(settings.businessEmail || '');
   const [businessAddress, setBusinessAddress] = useState(settings.businessAddress || 'Colombia');
   const [monthlyGoal, setMonthlyGoal] = useState(settings.monthlySalesGoalCop || 5000000);
 
@@ -118,6 +119,7 @@ export const OnboardingWizard: React.FC<OnboardingWizardProps> = ({ onClose }) =
       userName: userName.trim() || settings.userName,
       businessNit: businessNit.trim(),
       businessPhone: businessPhone.trim(),
+      businessEmail: businessEmail.trim(),
       businessAddress: businessAddress.trim() || 'Colombia',
       monthlySalesGoalCop: Math.max(0, monthlyGoal),
       defaultMarginPercent: Math.max(5, Math.min(90, defaultMargin)),
@@ -295,7 +297,17 @@ export const OnboardingWizard: React.FC<OnboardingWizardProps> = ({ onClose }) =
                     className="w-full rounded-lg border border-zinc-800 bg-[#0D0E12] px-3 py-2 text-xs text-zinc-100"
                   />
                 </div>
-                <div className="sm:col-span-2">
+                <div>
+                  <label className="mb-1 block text-zinc-400">Correo comercial (Facturas)</label>
+                  <input
+                    type="email"
+                    value={businessEmail}
+                    onChange={(e) => setBusinessEmail(e.target.value)}
+                    placeholder="Ej. ventas@insigniastudio.co"
+                    className="w-full rounded-lg border border-zinc-800 bg-[#0D0E12] px-3 py-2 text-xs text-zinc-100"
+                  />
+                </div>
+                <div>
                   <label className="mb-1 block text-zinc-400">Ciudad / Dirección del taller</label>
                   <input
                     value={businessAddress}

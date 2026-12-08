@@ -1859,9 +1859,13 @@ export const VentasView: React.FC<VentasViewProps> = ({
                     <p className="text-zinc-400 print:text-zinc-600">
                       {settings.businessNit || 'NIT'} · {settings.businessAddress || 'Colombia'}
                     </p>
-                    <p className="text-[11px] text-zinc-500">
-                      {settings.businessPhone} · {settings.userEmail}
-                    </p>
+                    {(settings.businessPhone || settings.businessEmail) && (
+                      <p className="text-[11px] text-zinc-500">
+                        {[settings.businessPhone, settings.businessEmail]
+                          .filter(Boolean)
+                          .join(' · ')}
+                      </p>
+                    )}
                   </div>
                 </div>
                 <div className="text-right">

@@ -295,6 +295,7 @@ export interface AppSettings {
   businessName: string;
   businessNit?: string;
   businessPhone?: string;
+  businessEmail?: string;
   businessAddress?: string;
   accentColor?: string;
   userName: string;
