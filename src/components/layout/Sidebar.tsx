@@ -10,7 +10,6 @@ import {
   Settings,
   Sun,
   Moon,
-  Flame,
   X,
   Kanban,
   Wallet,
@@ -120,9 +119,11 @@ export const Sidebar: React.FC<SidebarProps> = ({
         {/* Brand Header */}
         <div className="flex items-center justify-between px-3.5 py-4">
           <div className="flex items-center gap-2.5 overflow-hidden">
-            <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-gradient-to-br from-violet-600 to-rose-500 text-white shadow-sm">
-              <Flame className="h-4 w-4" />
-            </div>
+            <img
+              src="/logo-insignia.jpg"
+              alt={settings.businessName}
+              className="h-9 w-9 shrink-0 rounded-lg object-cover shadow-sm ring-1 ring-white/10"
+            />
             {!collapsed && (
               <div className="min-w-0">
                 <p

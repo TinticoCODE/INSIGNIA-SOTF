@@ -1,5 +1,5 @@
 import React from 'react';
-import { Flame, ShieldCheck, Cloud, HardDrive } from 'lucide-react';
+import { ShieldCheck, Cloud, HardDrive } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 
 export const LoginView: React.FC = () => {
@@ -10,9 +10,11 @@ export const LoginView: React.FC = () => {
       <div className="w-full max-w-md space-y-6 rounded-2xl border border-[#23262F] bg-[#16181D] p-7 shadow-2xl">
         {/* Brand */}
         <div className="flex flex-col items-center text-center">
-          <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-gradient-to-br from-violet-600 to-rose-500 text-white shadow-lg">
-            <Flame className="h-6 w-6" />
-          </div>
+          <img
+            src="/logo-insignia.jpg"
+            alt="Insignia Studio"
+            className="h-24 w-24 rounded-2xl object-cover shadow-lg ring-1 ring-white/15"
+          />
           <h1 className="mt-4 text-xl font-bold tracking-tight text-white">Insignia Studio</h1>
           <p className="mt-1 text-xs text-zinc-400">
             ERP de Grabado Láser · Colombia (COP)

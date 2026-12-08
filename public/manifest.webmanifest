@@ -1,7 +1,7 @@
 {
-  "name": "Insignia ERP — Grabado Láser",
-  "short_name": "Insignia ERP",
-  "description": "Sistema ERP/POS integral para negocio de grabado láser y personalización.",
+  "name": "Insignia Studio — Grabado Láser ERP",
+  "short_name": "Insignia Studio",
+  "description": "Sistema ERP/POS integral para Insignia Studio — grabado láser y personalización.",
   "start_url": "/",
   "display": "standalone",
   "orientation": "any",
@@ -10,9 +10,15 @@
   "lang": "es-CO",
   "icons": [
     {
-      "src": "/icon.svg",
-      "sizes": "any",
-      "type": "image/svg+xml",
+      "src": "/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
       "purpose": "any maskable"
     }
   ]

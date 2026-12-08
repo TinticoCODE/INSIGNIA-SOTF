@@ -1811,14 +1811,21 @@ export const VentasView: React.FC<VentasViewProps> = ({
           <div className="fixed inset-0 z-50 flex items-center justify-center overflow-y-auto bg-black/75 p-4">
             <div className="w-full max-w-2xl rounded-xl border border-zinc-800 bg-[#16181D] p-6 text-xs text-zinc-100 print:border-none print:bg-white print:text-black">
               <div className="flex flex-wrap items-start justify-between gap-4 border-b border-zinc-800 pb-4 print:border-zinc-300">
-                <div>
-                  <h3 className="text-lg font-bold">{settings.businessName}</h3>
-                  <p className="text-zinc-400 print:text-zinc-600">
-                    {settings.businessNit || 'NIT'} · {settings.businessAddress || 'Colombia'}
-                  </p>
-                  <p className="text-[11px] text-zinc-500">
-                    {settings.businessPhone} · {settings.userEmail}
-                  </p>
+                <div className="flex items-center gap-3">
+                  <img
+                    src="/logo-insignia.jpg"
+                    alt={settings.businessName}
+                    className="h-14 w-14 shrink-0 rounded-xl object-cover shadow-sm ring-1 ring-white/10 print:ring-zinc-300"
+                  />
+                  <div>
+                    <h3 className="text-lg font-bold">{settings.businessName}</h3>
+                    <p className="text-zinc-400 print:text-zinc-600">
+                      {settings.businessNit || 'NIT'} · {settings.businessAddress || 'Colombia'}
+                    </p>
+                    <p className="text-[11px] text-zinc-500">
+                      {settings.businessPhone} · {settings.userEmail}
+                    </p>
+                  </div>
                 </div>
                 <div className="text-right">
                   <span className="rounded bg-violet-500/15 px-2 py-0.5 text-[11px] font-semibold text-violet-300 print:border print:border-zinc-400 print:text-black">
