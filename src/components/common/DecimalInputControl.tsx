@@ -26,8 +26,25 @@ export const DecimalInputControl: React.FC<DecimalInputControlProps> = ({
 }) => {
   const [text, setText] = useState<string>(String(value));
 
+  const parseFlexibleNumber = (raw: string): number => {
+    const cleaned = raw.replace(/[\s$]/g, '');
+    if (!cleaned) return NaN;
+    // Formato colombiano con separador de miles por punto: 68.000, 1.250.000, 28.875,50
+    if (/^\d{1,3}(\.\d{3})+(,\d+)?$/.test(cleaned)) {
+      return Number(cleaned.replace(/\./g, '').replace(',', '.'));
+    }
+    // Si tiene ambos separadores, el último indica decimales
+    if (cleaned.includes('.') && cleaned.includes(',')) {
+      if (cleaned.lastIndexOf(',') > cleaned.lastIndexOf('.')) {
+        return Number(cleaned.replace(/\./g, '').replace(',', '.'));
+      }
+      return Number(cleaned.replace(/,/g, ''));
+    }
+    return Number(cleaned.replace(',', '.'));
+  };
+
   useEffect(() => {
-    const parsed = Number(text.replace(',', '.'));
+    const parsed = parseFlexibleNumber(text);
     if (parsed !== value && !(text === '' && value === 0)) {
       setText(String(value));
     }
@@ -35,12 +52,18 @@ export const DecimalInputControl: React.FC<DecimalInputControlProps> = ({
 
   const commitValue = (raw: string) => {
     setText(raw);
-    const normalized = raw.replace(',', '.').trim();
-    if (normalized === '' || normalized === '.' || normalized.endsWith('.')) {
-      if (normalized === '') onChange(min);
+    const cleaned = raw.replace(/[\s$]/g, '');
+    if (
+      cleaned === '' ||
+      cleaned === '.' ||
+      cleaned === ',' ||
+      cleaned.endsWith('.') ||
+      cleaned.endsWith(',')
+    ) {
+      if (cleaned === '') onChange(min);
       return;
     }
-    const num = Number(normalized);
+    const num = parseFlexibleNumber(cleaned);
     if (!Number.isNaN(num) && Number.isFinite(num)) {
       const clamped =
         max !== undefined ? Math.min(max, Math.max(min, num)) : Math.max(min, num);

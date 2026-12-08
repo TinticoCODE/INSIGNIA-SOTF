@@ -79,7 +79,7 @@ export const VentasView: React.FC<VentasViewProps> = ({
   const [ticketOrder, setTicketOrder] = useState<Order | null>(null);
   const [invoiceOrder, setInvoiceOrder] = useState<Order | null>(null);
   const [docMode, setDocMode] = useState<'FACTURA' | 'COTIZACION'>('FACTURA');
-  const [includeIva, setIncludeIva] = useState<boolean>(true);
+  const [includeIva, setIncludeIva] = useState<boolean>(false);
   const [waOrder, setWaOrder] = useState<Order | null>(null);
 
   // Quick inline creation (preserves cart draft)
@@ -395,7 +395,15 @@ export const VentasView: React.FC<VentasViewProps> = ({
     ? customerId
     : customers[0]?.id || '';
   const cartSubtotal = cart.reduce((s, it) => s + it.unit_price * it.quantity, 0);
-  const cartTotal = Math.max(0, cartSubtotal - discountAmount);
+  const appliedDiscount = Math.min(cartSubtotal, Math.max(0, discountAmount));
+  const cartTotal = Math.max(0, cartSubtotal - appliedDiscount);
+
+  // Mantener pago recibido dentro del total actual cuando cambia el carrito o descuento
+  useEffect(() => {
+    if (paidAmount > cartTotal) {
+      setPaidAmount(cartTotal);
+    }
+  }, [cartTotal, paidAmount]);
 
   const handleCreateOrder = (e: React.FormEvent) => {
     e.preventDefault();
@@ -422,7 +430,7 @@ export const VentasView: React.FC<VentasViewProps> = ({
       channel,
       campaign_id: campaignId || undefined,
       payment_method: paymentMethod,
-      discount_amount: discountAmount,
+      discount_amount: appliedDiscount,
       surcharge_amount: 0,
       total_amount: cartTotal,
       paid_amount: Math.min(cartTotal, Math.max(0, paidAmount)),
@@ -855,9 +863,18 @@ export const VentasView: React.FC<VentasViewProps> = ({
                         </p>
                       </div>
                       <div className="flex items-center gap-3">
-                        <span className="font-semibold text-zinc-100">
-                          {formatMoney(it.unit_price * it.quantity, settings.currency, settings.exchangeRateCopPerUsd)}
-                        </span>
+                        <div className="text-right">
+                          <span className="block font-semibold text-zinc-100">
+                            {formatMoney(it.unit_price * it.quantity, settings.currency, settings.exchangeRateCopPerUsd)}
+                          </span>
+                          <span className="text-[10px] text-zinc-500">
+                            {it.quantity} ×{' '}
+                            {formatMoney(it.unit_price, settings.currency, settings.exchangeRateCopPerUsd)}
+                            {s && s.extra_price > 0
+                              ? ` (incl. +${formatMoney(s.extra_price, settings.currency, settings.exchangeRateCopPerUsd)} grab.)`
+                              : ''}
+                          </span>
+                        </div>
                         <button
                           type="button"
                           onClick={() => setCart((prev) => prev.filter((_, i) => i !== idx))}
@@ -1097,7 +1114,21 @@ export const VentasView: React.FC<VentasViewProps> = ({
 
             <div className="space-y-1.5 border-t border-zinc-800 pt-3 text-xs">
               <div className="flex justify-between text-zinc-400">
-                <span>Total del pedido:</span>
+                <span>Subtotal productos:</span>
+                <span className="font-medium text-zinc-200">
+                  {formatMoney(cartSubtotal, settings.currency, settings.exchangeRateCopPerUsd)}
+                </span>
+              </div>
+              {appliedDiscount > 0 && (
+                <div className="flex justify-between text-emerald-400">
+                  <span>(-) Descuento:</span>
+                  <span>
+                    -{formatMoney(appliedDiscount, settings.currency, settings.exchangeRateCopPerUsd)}
+                  </span>
+                </div>
+              )}
+              <div className="flex justify-between text-zinc-300">
+                <span>Total a cobrar:</span>
                 <span className="text-base font-bold text-white">
                   {formatMoney(cartTotal, settings.currency, settings.exchangeRateCopPerUsd)}
                 </span>
@@ -1800,12 +1831,18 @@ export const VentasView: React.FC<VentasViewProps> = ({
 
       {/* Formal Invoice Modal */}
       {invoiceOrder && (() => {
-        const cust = customers.find((c) => c.id === invoiceOrder.customer_id);
-        const subtotal = includeIva
-          ? Math.round(invoiceOrder.total_amount / 1.19)
-          : invoiceOrder.total_amount;
-        const iva = includeIva ? invoiceOrder.total_amount - subtotal : 0;
-        const balance = Math.max(0, invoiceOrder.total_amount - invoiceOrder.paid_amount);
+        const liveOrder = orders.find((o) => o.id === invoiceOrder.id) || invoiceOrder;
+        const cust = customers.find((c) => c.id === liveOrder.customer_id);
+        const itemsSubtotal = liveOrder.items.reduce(
+          (sum, it) => sum + it.unit_price * it.quantity,
+          0
+        );
+        const partialRefundsTotal = (liveOrder.returns || [])
+          .filter((r) => r.type === 'DEVOLUCION_PARCIAL')
+          .reduce((sum, r) => sum + r.amount, 0);
+        const baseGravable = Math.round(liveOrder.total_amount / 1.19);
+        const ivaIncluido = liveOrder.total_amount - baseGravable;
+        const balance = Math.max(0, liveOrder.total_amount - liveOrder.paid_amount);
 
         return (
           <div className="fixed inset-0 z-50 flex items-center justify-center overflow-y-auto bg-black/75 p-4">
@@ -1833,10 +1870,10 @@ export const VentasView: React.FC<VentasViewProps> = ({
                   </span>
                   <p className="mt-1 text-base font-bold">
                     {docMode === 'COTIZACION' ? 'COT-' : 'FAC-'}
-                    {invoiceOrder.folio.replace('INS-', '')}
+                    {liveOrder.folio.replace('INS-', '')}
                   </p>
                   <p className="text-zinc-400 print:text-zinc-600">
-                    Fecha: {formatDateShort(invoiceOrder.created_at)}
+                    Fecha: {formatDateShort(liveOrder.created_at)}
                   </p>
                 </div>
               </div>
@@ -1851,7 +1888,7 @@ export const VentasView: React.FC<VentasViewProps> = ({
                   <p className="text-[10px] uppercase text-zinc-500">Contacto y Pago</p>
                   {cust?.phone && <p>{cust.phone}</p>}
                   {cust?.email && <p className="text-zinc-400 print:text-zinc-700">{cust.email}</p>}
-                  <p className="mt-0.5">Método: {invoiceOrder.payment_method}</p>
+                  <p className="mt-0.5">Método: {liveOrder.payment_method}</p>
                 </div>
               </div>
 
@@ -1865,16 +1902,27 @@ export const VentasView: React.FC<VentasViewProps> = ({
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-zinc-800/70 print:divide-zinc-300">
-                  {invoiceOrder.items.map((it) => {
+                  {liveOrder.items.map((it) => {
                     const p = products.find((x) => x.id === it.product_id);
                     const srv = engravingServices.find((s) => s.id === it.engraving_service_id);
                     return (
                       <tr key={it.id}>
                         <td className="py-2 font-medium">{it.quantity}</td>
                         <td className="py-2">
-                          <p className="font-medium">{p?.name}</p>
+                          <p className="font-medium">
+                            {p?.name}
+                            {it.selected_color ? ` (${it.selected_color})` : ''}
+                          </p>
                           <p className="text-[11px] text-zinc-400 print:text-zinc-600">
-                            {srv?.name} · "{it.engraving_text}"
+                            {srv?.name}
+                            {srv && srv.extra_price > 0
+                              ? ` (+${formatMoney(
+                                  srv.extra_price,
+                                  settings.currency,
+                                  settings.exchangeRateCopPerUsd
+                                )})`
+                              : ''}{' '}
+                            · "{it.engraving_text}"
                           </p>
                         </td>
                         <td className="py-2 text-right">
@@ -1905,39 +1953,91 @@ export const VentasView: React.FC<VentasViewProps> = ({
                     onChange={(e) => setIncludeIva(e.target.checked)}
                     className="rounded border-zinc-700"
                   />
-                  Desglosar IVA (19% incluido)
+                  Mostrar desglose fiscal (IVA 19% incluido)
                 </label>
 
-                <div className="ml-auto w-56 space-y-1 text-right">
+                <div className="ml-auto w-64 space-y-1 text-right">
                   <div className="flex justify-between text-zinc-400 print:text-zinc-700">
-                    <span>Subtotal:</span>
+                    <span>Subtotal productos:</span>
                     <span>
-                      {formatMoney(subtotal, settings.currency, settings.exchangeRateCopPerUsd)}
+                      {formatMoney(itemsSubtotal, settings.currency, settings.exchangeRateCopPerUsd)}
                     </span>
                   </div>
-                  {includeIva && (
-                    <div className="flex justify-between text-zinc-400 print:text-zinc-700">
-                      <span>IVA (19%):</span>
+                  {liveOrder.discount_amount > 0 && (
+                    <div className="flex justify-between text-emerald-400 print:text-zinc-700">
+                      <span>(-) Descuento:</span>
                       <span>
-                        {formatMoney(iva, settings.currency, settings.exchangeRateCopPerUsd)}
+                        -{formatMoney(
+                          liveOrder.discount_amount,
+                          settings.currency,
+                          settings.exchangeRateCopPerUsd
+                        )}
+                      </span>
+                    </div>
+                  )}
+                  {liveOrder.surcharge_amount > 0 && (
+                    <div className="flex justify-between text-zinc-400 print:text-zinc-700">
+                      <span>(+) Recargo:</span>
+                      <span>
+                        +{formatMoney(
+                          liveOrder.surcharge_amount,
+                          settings.currency,
+                          settings.exchangeRateCopPerUsd
+                        )}
+                      </span>
+                    </div>
+                  )}
+                  {partialRefundsTotal > 0 && (
+                    <div className="flex justify-between text-amber-400 print:text-zinc-700">
+                      <span>(-) Devoluciones parciales:</span>
+                      <span>
+                        -{formatMoney(
+                          partialRefundsTotal,
+                          settings.currency,
+                          settings.exchangeRateCopPerUsd
+                        )}
                       </span>
                     </div>
                   )}
                   <div className="flex justify-between border-t border-zinc-800 pt-1 text-sm font-bold print:border-zinc-300">
-                    <span>Total:</span>
+                    <span>Total a cobrar:</span>
                     <span>
                       {formatMoney(
-                        invoiceOrder.total_amount,
+                        liveOrder.total_amount,
                         settings.currency,
                         settings.exchangeRateCopPerUsd
                       )}
                     </span>
                   </div>
+                  {includeIva && (
+                    <div className="space-y-0.5 rounded bg-[#0D0E12]/60 px-2 py-1 text-[10px] text-zinc-400 print:bg-zinc-100 print:text-zinc-700">
+                      <div className="flex justify-between">
+                        <span>Base gravable (sin IVA):</span>
+                        <span>
+                          {formatMoney(
+                            baseGravable,
+                            settings.currency,
+                            settings.exchangeRateCopPerUsd
+                          )}
+                        </span>
+                      </div>
+                      <div className="flex justify-between">
+                        <span>IVA (19% incluido):</span>
+                        <span>
+                          {formatMoney(
+                            ivaIncluido,
+                            settings.currency,
+                            settings.exchangeRateCopPerUsd
+                          )}
+                        </span>
+                      </div>
+                    </div>
+                  )}
                   <div className="flex justify-between text-[#22C55E] print:text-black">
                     <span>Pagado:</span>
                     <span>
                       {formatMoney(
-                        invoiceOrder.paid_amount,
+                        liveOrder.paid_amount,
                         settings.currency,
                         settings.exchangeRateCopPerUsd
                       )}
