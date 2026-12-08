@@ -25,6 +25,7 @@ if (isFirebaseConfigured) {
   auth = getAuth(app);
   db = initializeFirestore(app, {
     ignoreUndefinedProperties: true,
+    experimentalAutoDetectLongPolling: true,
   });
   googleProvider = new GoogleAuthProvider();
   googleProvider.setCustomParameters({ prompt: 'select_account' });

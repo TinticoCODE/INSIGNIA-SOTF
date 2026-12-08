@@ -1,5 +1,5 @@
 import React, { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react';
-import { doc, onSnapshot, runTransaction, setDoc } from 'firebase/firestore';
+import { doc, onSnapshot, setDoc } from 'firebase/firestore';
 import { fetchUsdToCopRate } from '../services/exchangeRate';
 import { db, isFirebaseConfigured } from '../services/firebase';
 import { computeFinancialMetrics, type ReconciliationIssue, type UnifiedFinancialMetrics } from '../utils/financeEngine';
@@ -90,6 +90,7 @@ interface StoreContextValue extends StoreState {
   cloudReady: boolean;
   cloudSyncStatus: 'synced' | 'saving' | 'error';
   cloudSyncError: string | null;
+  retryCloudSync: () => void;
   financialMetrics: UnifiedFinancialMetrics;
   autoSnapshots: AutoSnapshot[];
   createAutoSnapshot: (reason?: string) => void;
@@ -190,13 +191,90 @@ interface StoreContextValue extends StoreState {
 }
 
 const getStorageKey = (uid?: string) => `insignia_studio_prod_v2_${uid || 'local'}`;
+const getPendingSyncKey = (uid?: string) => `insignia_studio_pending_sync_v1_${uid || 'local'}`;
 const getAutoSnapshotsKey = (uid?: string) =>
   `insignia_studio_auto_snapshots_v2_${uid || 'local'}`;
 const MAX_AUTO_SNAPSHOTS = 5;
 
+const STORE_STATE_KEYS: (keyof StoreState)[] = [
+  'categories',
+  'products',
+  'engravingServices',
+  'movements',
+  'customers',
+  'suppliers',
+  'orders',
+  'purchaseOrders',
+  'accounts',
+  'expenses',
+  'assets',
+  'ledger',
+  'funds',
+  'campaigns',
+  'auditLogs',
+  'teamMembers',
+  'settings',
+];
+
+function stripCloudMeta(raw: Record<string, unknown>): Partial<StoreState> {
+  const clean: Record<string, unknown> = {};
+  for (const key of STORE_STATE_KEYS) {
+    if (key in raw && raw[key] !== undefined) {
+      clean[key] = raw[key];
+    }
+  }
+  return clean as Partial<StoreState>;
+}
+
 function sanitizeForFirestore<T>(payload: T): T {
-  // Elimina recursivamente cualquier propiedad `undefined` (Firestore rechaza `undefined`)
-  return JSON.parse(JSON.stringify(payload)) as T;
+  // Elimina recursivamente cualquier propiedad `undefined` y reemplaza NaN/Infinity por 0
+  return JSON.parse(
+    JSON.stringify(payload, (_key, value) => {
+      if (typeof value === 'number' && !Number.isFinite(value)) return 0;
+      return value;
+    })
+  ) as T;
+}
+
+interface PendingCloudSync {
+  updatedAt: number;
+  state: StoreState;
+}
+
+function loadPendingCloudSync(uid?: string): PendingCloudSync | null {
+  if (!uid) return null;
+  try {
+    const raw = localStorage.getItem(getPendingSyncKey(uid));
+    if (!raw) return null;
+    const parsed = JSON.parse(raw) as Partial<PendingCloudSync>;
+    if (parsed && parsed.state && typeof parsed.updatedAt === 'number') {
+      return { updatedAt: parsed.updatedAt, state: parsed.state };
+    }
+  } catch {
+    // Ignore
+  }
+  return null;
+}
+
+function savePendingCloudSync(uid: string | undefined, nextState: StoreState) {
+  if (!uid) return;
+  try {
+    localStorage.setItem(
+      getPendingSyncKey(uid),
+      JSON.stringify({ updatedAt: Date.now(), state: nextState })
+    );
+  } catch {
+    // Ignore quota errors
+  }
+}
+
+function clearPendingCloudSync(uid?: string) {
+  if (!uid) return;
+  try {
+    localStorage.removeItem(getPendingSyncKey(uid));
+  } catch {
+    // Ignore
+  }
 }
 
 function purgeLegacyQaStorageOnce() {
@@ -523,35 +601,50 @@ function recalculateProductsFromHistory(
   return { products: nextProducts, updatedCount };
 }
 
+function hydrateStoreState(
+  raw: Partial<StoreState>,
+  user: AuthUser | null,
+  base?: StoreState
+): StoreState {
+  const fallback = base ?? createInitialStateForUser(user);
+  const cleanRaw = stripCloudMeta(raw as unknown as Record<string, unknown>);
+  const rawProducts: Product[] = cleanRaw.products ?? fallback.products;
+  const rawPOs: PurchaseOrder[] = cleanRaw.purchaseOrders ?? fallback.purchaseOrders;
+  const rawOrders: Order[] = cleanRaw.orders ?? fallback.orders;
+  const rawMovs: InventoryMovement[] = cleanRaw.movements ?? fallback.movements;
+  const { products: migratedProducts } = recalculateProductsFromHistory(
+    rawProducts,
+    rawPOs,
+    rawOrders,
+    rawMovs
+  );
+  return {
+    ...fallback,
+    ...cleanRaw,
+    products: migratedProducts,
+    engravingServices: normalizeEngravingServices(cleanRaw.engravingServices),
+    settings: {
+      ...fallback.settings,
+      ...cleanRaw.settings,
+      userName: user?.displayName || cleanRaw.settings?.userName || fallback.settings.userName,
+      userEmail: user?.email || cleanRaw.settings?.userEmail || fallback.settings.userEmail,
+    },
+  };
+}
+
 function loadStateForUser(user: AuthUser | null): StoreState {
   purgeLegacyQaStorageOnce();
   const fallback = createInitialStateForUser(user);
   try {
+    // Si hay cambios locales pendientes de subir a Firestore tras un refresco rápido, priorizarlos
+    const pending = loadPendingCloudSync(user?.uid);
+    if (pending?.state) {
+      return hydrateStoreState(pending.state, user, fallback);
+    }
     const raw = localStorage.getItem(getStorageKey(user?.uid));
     if (raw) {
-      const parsed = JSON.parse(raw);
-      const rawProducts: Product[] = parsed.products ?? fallback.products;
-      const rawPOs: PurchaseOrder[] = parsed.purchaseOrders ?? fallback.purchaseOrders;
-      const rawOrders: Order[] = parsed.orders ?? fallback.orders;
-      const rawMovs: InventoryMovement[] = parsed.movements ?? fallback.movements;
-      const { products: migratedProducts } = recalculateProductsFromHistory(
-        rawProducts,
-        rawPOs,
-        rawOrders,
-        rawMovs
-      );
-      return {
-        ...fallback,
-        ...parsed,
-        products: migratedProducts,
-        engravingServices: normalizeEngravingServices(parsed.engravingServices),
-        settings: {
-          ...fallback.settings,
-          ...parsed.settings,
-          userName: user?.displayName || parsed.settings?.userName || fallback.settings.userName,
-          userEmail: user?.email || parsed.settings?.userEmail || fallback.settings.userEmail,
-        },
-      };
+      const parsed = JSON.parse(raw) as Partial<StoreState>;
+      return hydrateStoreState(parsed, user, fallback);
     }
   } catch {
     // Fallback
@@ -563,7 +656,10 @@ const StoreContext = createContext<StoreContextValue | null>(null);
 
 export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const { user } = useAuth();
-  const [state, setState] = useState<StoreState>(() => loadStateForUser(user));
+  const [state, setStateRaw] = useState<StoreState>(() => loadStateForUser(user));
+  const latestStateRef = useRef<StoreState>(state);
+  const userRef = useRef<AuthUser | null>(user);
+  userRef.current = user;
 
   const [isFetchingRate, setIsFetchingRate] = useState(false);
   const [isOnline, setIsOnline] = useState(() =>
@@ -573,8 +669,9 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
   const [cloudReady, setCloudReady] = useState(false);
   const [cloudSyncStatus, setCloudSyncStatus] = useState<'synced' | 'saving' | 'error'>('synced');
   const [cloudSyncError, setCloudSyncError] = useState<string | null>(null);
-  const skipNextCloudWriteRef = useRef(false);
-  const pendingLocalWriteRef = useRef(false);
+  const writeInFlightRef = useRef(false);
+  const queuedWriteRef = useRef<StoreState | null>(null);
+  const retryTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const cloudVersionRef = useRef(0);
   const deviceIdRef = useRef(`dev-${Math.random().toString(36).slice(2, 10)}`);
   const lastAutoSnapTimeRef = useRef(0);
@@ -582,12 +679,136 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     loadAutoSnapshotsForUser(user?.uid)
   );
 
+  // Cola serializada de escritura inmediata (0ms) a Firestore sin pérdidas por debounce ni conflictos
+  const drainCloudWriteQueue = useCallback(() => {
+    const activeUser = userRef.current;
+    if (!activeUser || !isFirebaseConfigured || !db) return;
+    if (!cloudLoadedRef.current) return;
+    if (writeInFlightRef.current) return;
+
+    const job = queuedWriteRef.current;
+    if (!job) return;
+    queuedWriteRef.current = null;
+
+    if (retryTimerRef.current) {
+      clearTimeout(retryTimerRef.current);
+      retryTimerRef.current = null;
+    }
+
+    const targetUid = activeUser.uid;
+    const ref = doc(db, 'users', targetUid, 'erp', 'production');
+    writeInFlightRef.current = true;
+    setCloudSyncStatus('saving');
+    setCloudSyncError(null);
+
+    const nextVersion = cloudVersionRef.current + 1;
+    cloudVersionRef.current = nextVersion;
+
+    const payload = sanitizeForFirestore({
+      ...stripCloudMeta(job as unknown as Record<string, unknown>),
+      syncVersion: nextVersion,
+      lastDeviceId: deviceIdRef.current,
+      updatedAt: Date.now(),
+    });
+
+    setDoc(ref, payload)
+      .then(() => {
+        writeInFlightRef.current = false;
+        // Si cambió de cuenta mientras subía, ignorar estado de la cuenta previa
+        if (userRef.current?.uid !== targetUid) return;
+
+        if (queuedWriteRef.current) {
+          drainCloudWriteQueue();
+        } else {
+          clearPendingCloudSync(targetUid);
+          setCloudSyncStatus('synced');
+          setCloudSyncError(null);
+        }
+      })
+      .catch((err) => {
+        writeInFlightRef.current = false;
+        console.error('[Firestore Write Error]', err);
+        if (userRef.current?.uid !== targetUid) return;
+
+        // Reencolar para reintento automático sin perder el estado local
+        if (!queuedWriteRef.current) {
+          queuedWriteRef.current = job;
+        }
+        setCloudSyncStatus('error');
+        setCloudSyncError(
+          err instanceof Error ? err.message : 'Error guardando cambios en Firestore.'
+        );
+        if (!retryTimerRef.current) {
+          retryTimerRef.current = setTimeout(() => {
+            retryTimerRef.current = null;
+            if (navigator.onLine) {
+              drainCloudWriteQueue();
+            }
+          }, 4000);
+        }
+      });
+  }, []);
+
+  const enqueueCloudWrite = useCallback(
+    (nextState: StoreState) => {
+      const activeUser = userRef.current;
+      if (!activeUser || !isFirebaseConfigured || !db) return;
+      queuedWriteRef.current = nextState;
+      setCloudSyncStatus('saving');
+      setCloudSyncError(null);
+      drainCloudWriteQueue();
+    },
+    [drainCloudWriteQueue]
+  );
+
+  const retryCloudSync = useCallback(() => {
+    const activeUser = userRef.current;
+    if (!activeUser || !isFirebaseConfigured || !db) return;
+    if (retryTimerRef.current) {
+      clearTimeout(retryTimerRef.current);
+      retryTimerRef.current = null;
+    }
+    const pending = loadPendingCloudSync(activeUser.uid);
+    const targetState = queuedWriteRef.current || pending?.state || latestStateRef.current;
+    enqueueCloudWrite(targetState);
+  }, [enqueueCloudWrite]);
+
+  // Setter principal para TODA mutación operativa del usuario:
+  // guarda en localStorage + bandera pendiente sincrónicamente y dispara Firestore en 0ms
+  const setState = useCallback(
+    (updater: StoreState | ((prev: StoreState) => StoreState)) => {
+      const prev = latestStateRef.current;
+      const next = typeof updater === 'function' ? updater(prev) : updater;
+      if (next === prev) return;
+
+      latestStateRef.current = next;
+      setStateRaw(next);
+
+      const uid = userRef.current?.uid;
+      try {
+        localStorage.setItem(getStorageKey(uid), JSON.stringify(next));
+      } catch {
+        // Ignore quota errors
+      }
+      savePendingCloudSync(uid, next);
+      enqueueCloudWrite(next);
+    },
+    [enqueueCloudWrite]
+  );
+
   // Recargar estado aislado cuando cambia la cuenta de Google (user.uid)
   useEffect(() => {
     cloudLoadedRef.current = false;
-    skipNextCloudWriteRef.current = true;
     cloudVersionRef.current = 0;
-    setState(loadStateForUser(user));
+    writeInFlightRef.current = false;
+    queuedWriteRef.current = null;
+    if (retryTimerRef.current) {
+      clearTimeout(retryTimerRef.current);
+      retryTimerRef.current = null;
+    }
+    const loaded = loadStateForUser(user);
+    latestStateRef.current = loaded;
+    setStateRaw(loaded);
     setAutoSnapshots(loadAutoSnapshotsForUser(user?.uid));
   }, [user?.uid]);
 
@@ -659,9 +880,11 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     const storageKey = getStorageKey(user?.uid);
     const onStorage = (ev: StorageEvent) => {
       if (ev.key !== storageKey || !ev.newValue) return;
+      if (writeInFlightRef.current || queuedWriteRef.current) return;
       try {
-        skipNextCloudWriteRef.current = true;
-        setState(loadStateForUser(user));
+        const reloaded = loadStateForUser(user);
+        latestStateRef.current = reloaded;
+        setStateRaw(reloaded);
       } catch {
         // Ignorar JSON corrupto
       }
@@ -670,10 +893,21 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     return () => window.removeEventListener('storage', onStorage);
   }, [user]);
 
+  // Advertencia suave si el usuario intenta cerrar/refrescar durante los ~200ms de subida
+  useEffect(() => {
+    if (cloudSyncStatus !== 'saving') return;
+    const handleBeforeUnload = (e: BeforeUnloadEvent) => {
+      e.preventDefault();
+      e.returnValue = '';
+    };
+    window.addEventListener('beforeunload', handleBeforeUnload);
+    return () => window.removeEventListener('beforeunload', handleBeforeUnload);
+  }, [cloudSyncStatus]);
+
   // Suscripción en tiempo real a Firestore para esta sesión de Google específica
   useEffect(() => {
     if (!user || !isFirebaseConfigured || !db) {
-      cloudLoadedRef.current = false;
+      cloudLoadedRef.current = true;
       setCloudReady(true);
       return;
     }
@@ -682,143 +916,112 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     const unsub = onSnapshot(
       ref,
       (snap) => {
-        if (snap.exists()) {
-          const data = snap.data() as Partial<StoreState> & {
-            syncVersion?: number;
-            lastDeviceId?: string;
-          };
-          const remoteVersion = typeof data.syncVersion === 'number' ? data.syncVersion : 0;
+        const rawData = snap.exists()
+          ? (snap.data() as Record<string, unknown> & {
+              syncVersion?: number;
+              lastDeviceId?: string;
+            })
+          : null;
+        const remoteVersion = typeof rawData?.syncVersion === 'number' ? rawData.syncVersion : 0;
 
-          // Si ya cargamos y hay cambios locales pendientes o el snapshot es eco/antiguo de este mismo dispositivo, NO sobrescribir el estado local
-          if (cloudLoadedRef.current) {
-            if (pendingLocalWriteRef.current) {
-              return;
-            }
-            if (
-              data.lastDeviceId === deviceIdRef.current &&
-              remoteVersion <= cloudVersionRef.current
-            ) {
-              return;
-            }
-            if (remoteVersion > 0 && remoteVersion < cloudVersionRef.current) {
-              return;
-            }
+        // CARGA INICIAL
+        if (!cloudLoadedRef.current) {
+          cloudLoadedRef.current = true;
+          cloudVersionRef.current = Math.max(cloudVersionRef.current, remoteVersion);
+
+          // Si hubo un refresco inmediato antes de completar un guardado local previo,
+          // conservar los cambios locales (ej. cotización/pedido recién creado) y subirlos YA a Firestore.
+          const pendingLocal = loadPendingCloudSync(user.uid);
+          if (pendingLocal?.state) {
+            const hydratedPending = hydrateStoreState(pendingLocal.state, user, latestStateRef.current);
+            latestStateRef.current = hydratedPending;
+            setStateRaw(hydratedPending);
+            setCloudReady(true);
+            enqueueCloudWrite(hydratedPending);
+            return;
           }
 
-          cloudVersionRef.current = Math.max(cloudVersionRef.current, remoteVersion);
-          skipNextCloudWriteRef.current = true;
-          setState((prev) => {
-            const nextPOs = data.purchaseOrders ?? prev.purchaseOrders;
-            const nextOrders = data.orders ?? prev.orders;
-            const nextMovs = data.movements ?? prev.movements;
-            const rawProds = data.products ?? prev.products;
-            const { products: migratedProducts } = recalculateProductsFromHistory(
-              rawProds,
-              nextPOs,
-              nextOrders,
-              nextMovs
+          if (rawData) {
+            const hydratedRemote = hydrateStoreState(
+              rawData as Partial<StoreState>,
+              user,
+              latestStateRef.current
             );
-            return {
-              ...prev,
-              ...data,
-              products: migratedProducts,
-              engravingServices: normalizeEngravingServices(data.engravingServices),
-              settings: {
-                ...prev.settings,
-                ...data.settings,
-                userName: user.displayName || prev.settings.userName,
-                userEmail: user.email || prev.settings.userEmail,
-              },
-            };
-          });
-        } else if (!cloudLoadedRef.current) {
-          const fresh = createInitialStateForUser(user);
-          skipNextCloudWriteRef.current = true;
-          cloudVersionRef.current = 1;
-          setState(fresh);
-          setDoc(
-            ref,
-            sanitizeForFirestore({ ...fresh, syncVersion: 1, lastDeviceId: deviceIdRef.current })
-          ).catch((err) => {
-            console.error('[Firestore Init Error]', err);
-          });
+            latestStateRef.current = hydratedRemote;
+            setStateRaw(hydratedRemote);
+            try {
+              localStorage.setItem(getStorageKey(user.uid), JSON.stringify(hydratedRemote));
+            } catch {
+              // Ignore
+            }
+          } else {
+            const fresh = createInitialStateForUser(user);
+            latestStateRef.current = fresh;
+            setStateRaw(fresh);
+            enqueueCloudWrite(fresh);
+          }
+
+          setCloudReady(true);
+          // Si el usuario alcanzó a mutar antes de terminar la carga inicial, drenar la cola ahora
+          if (queuedWriteRef.current) {
+            drainCloudWriteQueue();
+          }
+          return;
         }
-        cloudLoadedRef.current = true;
-        setCloudReady(true);
+
+        // ACTUALIZACIONES EN VIVO POSTERIORES (solo desde OTRO dispositivo/pestaña más reciente)
+        if (!rawData) return;
+        if (snap.metadata.hasPendingWrites) return;
+        if (writeInFlightRef.current || queuedWriteRef.current || loadPendingCloudSync(user.uid)) {
+          return;
+        }
+        if (rawData.lastDeviceId === deviceIdRef.current && remoteVersion <= cloudVersionRef.current) {
+          return;
+        }
+        if (remoteVersion > 0 && remoteVersion <= cloudVersionRef.current) {
+          return;
+        }
+
+        cloudVersionRef.current = Math.max(cloudVersionRef.current, remoteVersion);
+        const hydratedRemote = hydrateStoreState(
+          rawData as Partial<StoreState>,
+          user,
+          latestStateRef.current
+        );
+        latestStateRef.current = hydratedRemote;
+        setStateRaw(hydratedRemote);
+        try {
+          localStorage.setItem(getStorageKey(user.uid), JSON.stringify(hydratedRemote));
+        } catch {
+          // Ignore
+        }
       },
       (err) => {
         console.error('[Firestore Snapshot Error]', err);
         cloudLoadedRef.current = true;
         setCloudReady(true);
+        setCloudSyncStatus('error');
+        setCloudSyncError(
+          err instanceof Error ? err.message : 'Error conectando con Firestore.'
+        );
       }
     );
-    return () => unsub();
-  }, [user?.uid]);
-
-  // Guardar cambios en Firestore usando transacción con control de versión optimista (multi-dispositivo)
-  useEffect(() => {
-    if (!user || !isFirebaseConfigured || !db || !cloudLoadedRef.current) return;
-    if (skipNextCloudWriteRef.current) {
-      skipNextCloudWriteRef.current = false;
-      return;
-    }
-    const firestore = db;
-    const ref = doc(firestore, 'users', user.uid, 'erp', 'production');
-    pendingLocalWriteRef.current = true;
-    setCloudSyncStatus('saving');
-    setCloudSyncError(null);
-
-    const timer = setTimeout(() => {
-      const cleanState = sanitizeForFirestore(state);
-      runTransaction(firestore, async (tx) => {
-        const remoteSnap = await tx.get(ref);
-        const remoteData = remoteSnap.exists()
-          ? (remoteSnap.data() as { syncVersion?: number; lastDeviceId?: string })
-          : null;
-        const remoteVersion = typeof remoteData?.syncVersion === 'number' ? remoteData.syncVersion : 0;
-
-        // Si otro dispositivo guardó una versión más reciente, evitar sobrescritura ciega
-        if (
-          remoteVersion > cloudVersionRef.current &&
-          remoteData?.lastDeviceId &&
-          remoteData.lastDeviceId !== deviceIdRef.current
-        ) {
-          return { conflict: true, nextVersion: remoteVersion };
-        }
-
-        const nextVersion = Math.max(remoteVersion, cloudVersionRef.current) + 1;
-        tx.set(ref, {
-          ...cleanState,
-          syncVersion: nextVersion,
-          lastDeviceId: deviceIdRef.current,
-        });
-        return { conflict: false, nextVersion };
-      })
-        .then((res) => {
-          pendingLocalWriteRef.current = false;
-          if (!res.conflict) {
-            cloudVersionRef.current = res.nextVersion;
-            setCloudSyncStatus('synced');
-            setCloudSyncError(null);
-          } else {
-            cloudVersionRef.current = res.nextVersion;
-            setCloudSyncStatus('synced');
-          }
-        })
-        .catch((err) => {
-          pendingLocalWriteRef.current = false;
-          console.error('[Firestore Write Error]', err);
-          setCloudSyncStatus('error');
-          setCloudSyncError(
-            err instanceof Error ? err.message : 'Error guardando cambios en Firestore.'
-          );
-        });
-    }, 350);
-    return () => clearTimeout(timer);
-  }, [state, user]);
+    return () => {
+      unsub();
+      if (retryTimerRef.current) {
+        clearTimeout(retryTimerRef.current);
+        retryTimerRef.current = null;
+      }
+    };
+  }, [user?.uid, enqueueCloudWrite, drainCloudWriteQueue]);
 
   useEffect(() => {
-    const onOnline = () => setIsOnline(true);
+    const onOnline = () => {
+      setIsOnline(true);
+      if (queuedWriteRef.current || loadPendingCloudSync(userRef.current?.uid)) {
+        retryCloudSync();
+      }
+    };
     const onOffline = () => setIsOnline(false);
     window.addEventListener('online', onOnline);
     window.addEventListener('offline', onOffline);
@@ -826,7 +1029,7 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
       window.removeEventListener('online', onOnline);
       window.removeEventListener('offline', onOffline);
     };
-  }, []);
+  }, [retryCloudSync]);
 
   useEffect(() => {
     const root = document.documentElement;
@@ -871,7 +1074,9 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     setIsFetchingRate(true);
     try {
       const result = await fetchUsdToCopRate();
-      setState((prev) => ({
+      // Actualizar tasa TRM solo en memoria local sin disparar escrituras innecesarias a Firestore
+      const prev = latestStateRef.current;
+      const next: StoreState = {
         ...prev,
         settings: {
           ...prev.settings,
@@ -879,7 +1084,9 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
           lastRateSource: result.source,
           lastRateUpdatedAt: result.updatedAt,
         },
-      }));
+      };
+      latestStateRef.current = next;
+      setStateRaw(next);
     } catch {
       // Conservar tasa actual
     } finally {
@@ -899,6 +1106,7 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     const fresh = createInitialStateForUser(user);
     try {
       localStorage.removeItem(getStorageKey(user?.uid));
+      clearPendingCloudSync(user?.uid);
       localStorage.removeItem(getAutoSnapshotsKey(user?.uid));
       localStorage.removeItem('insignia_erp_pos_draft_v1');
       localStorage.removeItem('insignia_erp_pos_drafts_list_v1');
@@ -908,17 +1116,6 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     setAutoSnapshots([]);
     lastAutoSnapTimeRef.current = 0;
     setState(fresh);
-    if (user && isFirebaseConfigured && db) {
-      const ref = doc(db, 'users', user.uid, 'erp', 'production');
-      const nextVer = cloudVersionRef.current + 1;
-      cloudVersionRef.current = nextVer;
-      setDoc(
-        ref,
-        sanitizeForFirestore({ ...fresh, syncVersion: nextVer, lastDeviceId: deviceIdRef.current })
-      ).catch((err) => {
-        console.error('[Firestore Reset Error]', err);
-      });
-    }
   };
 
   /**
@@ -1226,36 +1423,22 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
       if (!periodCheck.ok) return periodCheck;
     }
 
-    // Re-leer existencias más recientes de localStorage para bloquear sobreventa simultánea desde otra pestaña
-    let liveProducts = state.products;
-    let freshStateFromStorage: StoreState | null = null;
-    try {
-      const rawLatest = localStorage.getItem(getStorageKey(user?.uid));
-      if (rawLatest) {
-        const parsedLatest = JSON.parse(rawLatest) as Partial<StoreState>;
-        if (Array.isArray(parsedLatest.products)) {
-          liveProducts = parsedLatest.products;
-          freshStateFromStorage = { ...state, ...parsedLatest } as StoreState;
-        }
-      }
-    } catch {
-      // Usar state en memoria
-    }
-
+    const currentState = latestStateRef.current;
     // Validar existencias totales y por variante de color (y auto-seleccionar color único)
-    const stockCheck = validateOrderItemsStock(orderData.items, liveProducts);
+    const stockCheck = validateOrderItemsStock(orderData.items, currentState.products);
     if (!stockCheck.ok || !stockCheck.normalizedItems) {
-      if (freshStateFromStorage) {
-        setState(freshStateFromStorage);
-      }
       return { ok: false, error: stockCheck.error || 'Error validando existencias.' };
     }
 
-    const baseOrdersCount = freshStateFromStorage?.orders.length ?? state.orders.length;
+    const baseOrdersCount = currentState.orders.length;
     const id = `ord-${Date.now()}`;
     const folio = `INS-${1050 + baseOrdersCount}`;
+    const cleanOrderData = { ...orderData };
+    if (!cleanOrderData.campaign_id) delete cleanOrderData.campaign_id;
+    if (!cleanOrderData.delivery_date) delete cleanOrderData.delivery_date;
+
     const newOrder: Order = {
-      ...orderData,
+      ...cleanOrderData,
       id,
       folio,
       created_at: new Date().toISOString(),
@@ -1281,7 +1464,7 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
       newOrder.payment_method === 'EFECTIVO' ? 'acc-caja' : 'acc-banco';
 
     setState((prev) => {
-      const baseState = freshStateFromStorage ?? prev;
+      const baseState = prev;
       const updatedProducts = baseState.products.map((p) => {
         const orderItemsForProd = newOrder.items.filter((it) => it.product_id === p.id);
         const qty = orderItemsForProd.reduce((acc, it) => acc + it.quantity, 0);
@@ -2839,6 +3022,7 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
         cloudReady,
         cloudSyncStatus,
         cloudSyncError,
+        retryCloudSync,
         financialMetrics,
         autoSnapshots,
         createAutoSnapshot,

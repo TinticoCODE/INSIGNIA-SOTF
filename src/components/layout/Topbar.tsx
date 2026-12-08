@@ -16,6 +16,7 @@ export const Topbar: React.FC<TopbarProps> = ({ onOpenMobile, onNavigate }) => {
     isOnline,
     cloudSyncStatus,
     cloudSyncError,
+    retryCloudSync,
     products,
     orders,
     customers,
@@ -139,11 +140,21 @@ export const Topbar: React.FC<TopbarProps> = ({ onOpenMobile, onNavigate }) => {
               </span>
             ) : cloudSyncStatus === 'error' ? (
               <span
-                className="inline-flex items-center gap-1 font-medium text-red-400"
+                className="inline-flex items-center gap-1.5 font-medium text-red-400"
                 title={cloudSyncError || 'Error guardando en Firestore'}
               >
                 <WifiOff className="h-3.5 w-3.5" />
-                Error al guardar en la nube
+                <span>
+                  Error al guardar en la nube
+                  {cloudSyncError ? ` (${cloudSyncError.slice(0, 60)})` : ''}
+                </span>
+                <button
+                  type="button"
+                  onClick={retryCloudSync}
+                  className="rounded bg-red-500/20 px-1.5 py-0.5 text-[10px] font-semibold text-red-200 hover:bg-red-500/30"
+                >
+                  Reintentar
+                </button>
               </span>
             ) : cloudSyncStatus === 'saving' ? (
               <span className="inline-flex items-center gap-1 font-medium text-amber-400">
