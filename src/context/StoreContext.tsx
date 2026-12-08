@@ -1,6 +1,5 @@
 import React, { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react';
 import { doc, onSnapshot, setDoc } from 'firebase/firestore';
-import { fetchUsdToCopRate } from '../services/exchangeRate';
 import { db, isFirebaseConfigured } from '../services/firebase';
 import { computeFinancialMetrics, type ReconciliationIssue, type UnifiedFinancialMetrics } from '../utils/financeEngine';
 import { getLocalDateIso } from '../utils/format';
@@ -97,8 +96,6 @@ interface StoreContextValue extends StoreState {
   restoreAutoSnapshot: (snapshotId: string) => { ok: boolean; error?: string };
   deleteAutoSnapshot: (snapshotId: string) => void;
   updateSettings: (partial: Partial<AppSettings>) => void;
-  refreshExchangeRate: () => Promise<void>;
-  isFetchingRate: boolean;
   resetDemoData: () => void;
   addAuditLog: (action: string, module: string) => void;
   // Categories & Products
@@ -626,6 +623,8 @@ function hydrateStoreState(
     settings: {
       ...fallback.settings,
       ...cleanRaw.settings,
+      currency: 'COP',
+      autoSyncUsdRate: false,
       userName: user?.displayName || cleanRaw.settings?.userName || fallback.settings.userName,
       userEmail: user?.email || cleanRaw.settings?.userEmail || fallback.settings.userEmail,
     },
@@ -661,7 +660,6 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
   const userRef = useRef<AuthUser | null>(user);
   userRef.current = user;
 
-  const [isFetchingRate, setIsFetchingRate] = useState(false);
   const [isOnline, setIsOnline] = useState(() =>
     typeof navigator !== 'undefined' ? navigator.onLine : true
   );
@@ -1069,37 +1067,6 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
       auditLogs: makeAudit(prev, 'Actualizó configuración del sistema', 'Configuración'),
     }));
   };
-
-  const refreshExchangeRate = useCallback(async () => {
-    setIsFetchingRate(true);
-    try {
-      const result = await fetchUsdToCopRate();
-      // Actualizar tasa TRM solo en memoria local sin disparar escrituras innecesarias a Firestore
-      const prev = latestStateRef.current;
-      const next: StoreState = {
-        ...prev,
-        settings: {
-          ...prev.settings,
-          exchangeRateCopPerUsd: result.rate,
-          lastRateSource: result.source,
-          lastRateUpdatedAt: result.updatedAt,
-        },
-      };
-      latestStateRef.current = next;
-      setStateRaw(next);
-    } catch {
-      // Conservar tasa actual
-    } finally {
-      setIsFetchingRate(false);
-    }
-  }, []);
-
-  useEffect(() => {
-    if (!state.settings.autoSyncUsdRate) return;
-    refreshExchangeRate();
-    const interval = setInterval(refreshExchangeRate, 30 * 60 * 1000);
-    return () => clearInterval(interval);
-  }, [state.settings.autoSyncUsdRate, refreshExchangeRate]);
 
   const resetDemoData = () => {
     if (!canManageSecurity(state.settings.userRole)) return;
@@ -3029,8 +2996,6 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
         restoreAutoSnapshot,
         deleteAutoSnapshot,
         updateSettings,
-        refreshExchangeRate,
-        isFetchingRate,
         resetDemoData,
         addAuditLog,
         addCategory,

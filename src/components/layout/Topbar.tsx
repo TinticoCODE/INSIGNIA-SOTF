@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { Menu, CheckCircle2, WifiOff, Coins, RefreshCw, Search, Bell, Download } from 'lucide-react';
+import { Menu, CheckCircle2, WifiOff, RefreshCw, Search, Bell, Download } from 'lucide-react';
 import { useStore } from '../../context/StoreContext';
 import { formatDateTimeHeader } from '../../utils/format';
 import { canAccessSection } from '../../utils/permissions';
@@ -21,9 +21,6 @@ export const Topbar: React.FC<TopbarProps> = ({ onOpenMobile, onNavigate }) => {
     orders,
     customers,
     financialMetrics,
-    updateSettings,
-    refreshExchangeRate,
-    isFetchingRate,
   } = useStore();
   const [now, setNow] = useState(() => new Date());
   const [query, setQuery] = useState('');
@@ -279,52 +276,6 @@ export const Topbar: React.FC<TopbarProps> = ({ onOpenMobile, onNavigate }) => {
               </div>
             </>
           )}
-        </div>
-
-        {/* Currency Selector */}
-        <div className="flex flex-col items-end">
-          <div
-            className="flex items-center gap-1 rounded-xl border p-1"
-            style={{
-              backgroundColor: 'var(--bg-card)',
-              borderColor: 'var(--border-subtle)',
-            }}
-          >
-            <Coins className="ml-1.5 h-3.5 w-3.5 text-zinc-400" />
-            {(['COP', 'USD'] as const).map((curr) => (
-              <button
-                key={curr}
-                onClick={() => updateSettings({ currency: curr })}
-                className={`rounded-lg px-2.5 py-1 text-xs font-semibold transition-colors ${
-                  settings.currency === curr
-                    ? 'bg-zinc-800 text-white'
-                    : 'text-zinc-400 hover:text-zinc-200'
-                }`}
-              >
-                {curr}
-              </button>
-            ))}
-          </div>
-          <div className="mt-1 flex items-center gap-1.5 text-[10px] text-zinc-500">
-            <span>
-              1 USD = ${settings.exchangeRateCopPerUsd.toLocaleString('es-CO')} COP
-            </span>
-            <button
-              onClick={() => refreshExchangeRate()}
-              disabled={isFetchingRate}
-              title={
-                settings.lastRateSource
-                  ? `Fuente: ${settings.lastRateSource}`
-                  : 'Actualizar tasa USD/COP'
-              }
-              className="rounded p-0.5 text-zinc-400 hover:bg-zinc-800 hover:text-zinc-200 disabled:opacity-50"
-              aria-label="Actualizar precio del dólar"
-            >
-              <RefreshCw
-                className={`h-3 w-3 ${isFetchingRate ? 'animate-spin text-emerald-400' : ''}`}
-              />
-            </button>
-          </div>
         </div>
       </div>
     </header>

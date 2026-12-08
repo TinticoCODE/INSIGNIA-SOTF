@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { RotateCcw, RefreshCw, Flame, Plus, Trash2, Sparkles } from 'lucide-react';
+import { RotateCcw, Flame, Plus, Trash2, Sparkles } from 'lucide-react';
 import { useStore } from '../../context/StoreContext';
 import { DecimalInputControl } from '../common/DecimalInputControl';
 
@@ -15,8 +15,6 @@ export const ConfiguracionView: React.FC<ConfiguracionViewProps> = ({ onOpenOnbo
     updateEngravingService,
     addEngravingService,
     deleteEngravingService,
-    refreshExchangeRate,
-    isFetchingRate,
     resetDemoData,
   } = useStore();
 
@@ -31,7 +29,7 @@ export const ConfiguracionView: React.FC<ConfiguracionViewProps> = ({ onOpenOnbo
           Configuración del Sistema
         </h2>
         <p className="text-xs text-zinc-500">
-          Preferencias de Insignia Studio, tipo de cambio y parámetros de taller
+          Preferencias de Insignia Studio y parámetros de taller
         </p>
       </div>
 
@@ -154,18 +152,6 @@ export const ConfiguracionView: React.FC<ConfiguracionViewProps> = ({ onOpenOnbo
           </div>
           <div>
             <DecimalInputControl
-              label="Tipo de cambio (COP por 1 USD)"
-              value={settings.exchangeRateCopPerUsd}
-              onChange={(v) => updateSettings({ exchangeRateCopPerUsd: v || 4200 })}
-              min={1000}
-              step={10}
-              sliderMax={6000}
-              prefix="$"
-              suffix="COP"
-            />
-          </div>
-          <div>
-            <DecimalInputControl
               label="Tarifa hora láser base"
               value={settings.laserHourlyRateCop}
               onChange={(v) => updateSettings({ laserHourlyRateCop: v || 55000 })}
@@ -175,41 +161,6 @@ export const ConfiguracionView: React.FC<ConfiguracionViewProps> = ({ onOpenOnbo
               prefix="$"
               suffix="COP"
             />
-          </div>
-        </div>
-
-        <div className="flex flex-wrap items-center justify-between gap-3 border-t border-zinc-800 pt-4">
-          <div>
-            <p className="text-xs font-medium text-zinc-200">
-              Tracking automático del dólar (TRM Colombia)
-            </p>
-            <p className="text-[11px] text-zinc-500">
-              Fuente actual: {settings.lastRateSource || 'Manual'}
-              {settings.lastRateUpdatedAt &&
-                ` · Actualizado ${new Date(settings.lastRateUpdatedAt).toLocaleTimeString('es-CO')}`}
-            </p>
-          </div>
-          <div className="flex items-center gap-2">
-            <button
-              type="button"
-              onClick={() => updateSettings({ autoSyncUsdRate: !settings.autoSyncUsdRate })}
-              className={`rounded-lg px-3 py-1.5 text-xs font-medium ${
-                settings.autoSyncUsdRate
-                  ? 'bg-emerald-500/15 text-emerald-400 border border-emerald-500/40'
-                  : 'border border-zinc-700 text-zinc-400'
-              }`}
-            >
-              {settings.autoSyncUsdRate ? 'Auto-sync Activo' : 'Auto-sync Pausado'}
-            </button>
-            <button
-              type="button"
-              onClick={() => refreshExchangeRate()}
-              disabled={isFetchingRate}
-              className="inline-flex items-center gap-1.5 rounded-lg bg-violet-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-violet-500 disabled:opacity-50"
-            >
-              <RefreshCw className={`h-3.5 w-3.5 ${isFetchingRate ? 'animate-spin' : ''}`} />
-              Actualizar TRM
-            </button>
           </div>
         </div>
 
