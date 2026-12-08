@@ -37,6 +37,10 @@ export const FinanzasView: React.FC = () => {
   } = useStore();
 
   const [tab, setTab] = useState<'cuentas' | 'gastos' | 'activos' | 'libro'>('cuentas');
+  const [ledgerSearch, setLedgerSearch] = useState('');
+  const [ledgerCatFilter, setLedgerCatFilter] = useState('ALL');
+  const [ledgerPage, setLedgerPage] = useState(1);
+  const LEDGER_PAGE_SIZE = 25;
   const [reverseTargetId, setReverseTargetId] = useState<string | null>(null);
   const [reverseReason, setReverseReason] = useState('Corrección contable');
   const [reverseError, setReverseError] = useState<string | null>(null);
@@ -799,60 +803,139 @@ export const FinanzasView: React.FC = () => {
         </div>
       )}
 
-      {tab === 'libro' && (
-        <div
-          className="overflow-x-auto rounded-xl border"
-          style={{ backgroundColor: 'var(--bg-card)', borderColor: 'var(--border-subtle)' }}
-        >
-          <div className="flex items-center gap-2 border-b border-zinc-800 px-4 py-3">
-            <BookOpen className="h-4 w-4 text-violet-400" />
-            <h3 className="text-xs font-semibold text-zinc-100">
-              Asientos Contables (Doble Partida)
-            </h3>
-          </div>
-          <table className="w-full text-left text-xs">
-            <thead className="border-b border-zinc-800 text-[11px] uppercase text-zinc-500">
-              <tr>
-                <th className="px-4 py-3">Fecha</th>
-                <th className="px-4 py-3">Referencia</th>
-                <th className="px-4 py-3">Descripción</th>
-                <th className="px-4 py-3">Débito</th>
-                <th className="px-4 py-3">Crédito</th>
-                <th className="px-4 py-3 text-right">Monto</th>
-                <th className="px-4 py-3 text-right">Acción</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-zinc-800/70">
-              {ledger.map((l) => (
-                <tr key={l.id} className={l.reversed ? 'opacity-50' : ''}>
-                  <td className="px-4 py-3 text-zinc-400">{formatDateShort(l.date)}</td>
-                  <td className="px-4 py-3 font-mono text-[11px] text-zinc-300">{l.reference}</td>
-                  <td className="px-4 py-3 text-zinc-100">{l.description}</td>
-                  <td className="px-4 py-3 text-[#22C55E]">{l.debit_account}</td>
-                  <td className="px-4 py-3 text-blue-400">{l.credit_account}</td>
-                  <td className="px-4 py-3 text-right font-semibold text-zinc-100">
-                    {formatMoney(l.amount, settings.currency, settings.exchangeRateCopPerUsd)}
-                  </td>
-                  <td className="px-4 py-3 text-right">
-                    {l.reversed ? (
-                      <span className="text-[10px] text-zinc-500">Revertido</span>
-                    ) : l.category === 'REVERSION' ? (
-                      <span className="text-[10px] text-amber-400">Reversión</span>
-                    ) : (
-                      <button
-                        onClick={() => setReverseTargetId(l.id)}
-                        className="inline-flex items-center gap-1 rounded border border-zinc-700 px-2 py-0.5 text-[10px] text-zinc-300 hover:bg-zinc-800"
-                      >
-                        <RotateCcw className="h-3 w-3" /> Revertir
-                      </button>
-                    )}
-                  </td>
+      {tab === 'libro' && (() => {
+        const filteredLedger = ledger.filter((l) => {
+          if (ledgerCatFilter !== 'ALL' && l.category !== ledgerCatFilter) return false;
+          const q = ledgerSearch.trim().toLowerCase();
+          if (!q) return true;
+          return (
+            l.reference.toLowerCase().includes(q) ||
+            l.description.toLowerCase().includes(q) ||
+            l.debit_account.toLowerCase().includes(q) ||
+            l.credit_account.toLowerCase().includes(q)
+          );
+        });
+        const totalLedgerPages = Math.max(1, Math.ceil(filteredLedger.length / LEDGER_PAGE_SIZE));
+        const safeLedgerPage = Math.min(ledgerPage, totalLedgerPages);
+        const paginatedLedger = filteredLedger.slice(
+          (safeLedgerPage - 1) * LEDGER_PAGE_SIZE,
+          safeLedgerPage * LEDGER_PAGE_SIZE
+        );
+        return (
+          <div
+            className="overflow-x-auto rounded-xl border"
+            style={{ backgroundColor: 'var(--bg-card)', borderColor: 'var(--border-subtle)' }}
+          >
+            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-zinc-800 px-4 py-3">
+              <div className="flex items-center gap-2">
+                <BookOpen className="h-4 w-4 text-violet-400" />
+                <h3 className="text-xs font-semibold text-zinc-100">
+                  Asientos Contables (Doble Partida · {filteredLedger.length})
+                </h3>
+              </div>
+              <div className="flex flex-wrap items-center gap-2">
+                <input
+                  value={ledgerSearch}
+                  onChange={(e) => {
+                    setLedgerSearch(e.target.value);
+                    setLedgerPage(1);
+                  }}
+                  placeholder="Filtrar referencia, cuenta o concepto..."
+                  className="rounded-lg border border-zinc-800 bg-[#0D0E12] px-2.5 py-1 text-xs text-zinc-100"
+                />
+                <select
+                  value={ledgerCatFilter}
+                  onChange={(e) => {
+                    setLedgerCatFilter(e.target.value);
+                    setLedgerPage(1);
+                  }}
+                  className="rounded-lg border border-zinc-800 bg-[#0D0E12] px-2.5 py-1 text-xs text-zinc-200"
+                >
+                  <option value="ALL">Todas las categorías</option>
+                  <option value="VENTA">Venta</option>
+                  <option value="ANTICIPO">Anticipo</option>
+                  <option value="GASTO">Gasto</option>
+                  <option value="COMPRA">Compra</option>
+                  <option value="CAPITAL">Capital</option>
+                  <option value="UTILIDAD">Utilidad</option>
+                  <option value="REVERSION">Reversión</option>
+                </select>
+              </div>
+            </div>
+            <table className="w-full text-left text-xs">
+              <thead className="border-b border-zinc-800 text-[11px] uppercase text-zinc-500">
+                <tr>
+                  <th className="px-4 py-3">Fecha</th>
+                  <th className="px-4 py-3">Referencia</th>
+                  <th className="px-4 py-3">Descripción</th>
+                  <th className="px-4 py-3">Débito</th>
+                  <th className="px-4 py-3">Crédito</th>
+                  <th className="px-4 py-3 text-right">Monto</th>
+                  <th className="px-4 py-3 text-right">Acción</th>
                 </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-      )}
+              </thead>
+              <tbody className="divide-y divide-zinc-800/70">
+                {paginatedLedger.map((l) => (
+                  <tr key={l.id} className={l.reversed ? 'opacity-50' : ''}>
+                    <td className="px-4 py-3 text-zinc-400">{formatDateShort(l.date)}</td>
+                    <td className="px-4 py-3 font-mono text-[11px] text-zinc-300">{l.reference}</td>
+                    <td className="px-4 py-3 text-zinc-100">{l.description}</td>
+                    <td className="px-4 py-3 text-[#22C55E]">{l.debit_account}</td>
+                    <td className="px-4 py-3 text-blue-400">{l.credit_account}</td>
+                    <td className="px-4 py-3 text-right font-semibold text-zinc-100">
+                      {formatMoney(l.amount, settings.currency, settings.exchangeRateCopPerUsd)}
+                    </td>
+                    <td className="px-4 py-3 text-right">
+                      {l.reversed ? (
+                        <span className="text-[10px] text-zinc-500">Revertido</span>
+                      ) : l.category === 'REVERSION' ? (
+                        <span className="text-[10px] text-amber-400">Reversión</span>
+                      ) : (
+                        <button
+                          onClick={() => setReverseTargetId(l.id)}
+                          className="inline-flex items-center gap-1 rounded border border-zinc-700 px-2 py-0.5 text-[10px] text-zinc-300 hover:bg-zinc-800"
+                        >
+                          <RotateCcw className="h-3 w-3" /> Revertir
+                        </button>
+                      )}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+            {filteredLedger.length > 0 && (
+              <div className="flex flex-wrap items-center justify-between gap-2 border-t border-zinc-800 px-4 py-2.5 text-[11px] text-zinc-400">
+                <span>
+                  Mostrando {(safeLedgerPage - 1) * LEDGER_PAGE_SIZE + 1}–
+                  {Math.min(safeLedgerPage * LEDGER_PAGE_SIZE, filteredLedger.length)} de{' '}
+                  <strong className="text-zinc-200">{filteredLedger.length}</strong> asiento(s)
+                </span>
+                <div className="flex items-center gap-2">
+                  <button
+                    type="button"
+                    disabled={safeLedgerPage <= 1}
+                    onClick={() => setLedgerPage((p) => Math.max(1, p - 1))}
+                    className="rounded border border-zinc-700 px-2.5 py-1 text-zinc-200 hover:bg-zinc-800 disabled:opacity-40"
+                  >
+                    Anterior
+                  </button>
+                  <span className="text-zinc-300">
+                    Página {safeLedgerPage} / {totalLedgerPages}
+                  </span>
+                  <button
+                    type="button"
+                    disabled={safeLedgerPage >= totalLedgerPages}
+                    onClick={() => setLedgerPage((p) => Math.min(totalLedgerPages, p + 1))}
+                    className="rounded border border-zinc-700 px-2.5 py-1 text-zinc-200 hover:bg-zinc-800 disabled:opacity-40"
+                  >
+                    Siguiente
+                  </button>
+                </div>
+              </div>
+            )}
+          </div>
+        );
+      })()}
 
       {/* Resolve Reconciliation Issue Modal */}
       {resolveIssue && (

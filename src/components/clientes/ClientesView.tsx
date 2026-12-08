@@ -15,6 +15,8 @@ export const ClientesView: React.FC<ClientesViewProps> = ({ onGenerateInvoice })
   const [showForm, setShowForm] = useState(false);
   const [dupError, setDupError] = useState<string | null>(null);
   const [searchTerm, setSearchTerm] = useState('');
+  const [custPage, setCustPage] = useState(1);
+  const CUST_PAGE_SIZE = 20;
   const [waCustomer, setWaCustomer] = useState<Customer | null>(null);
   const [historyCustomer, setHistoryCustomer] = useState<Customer | null>(null);
 
@@ -80,8 +82,11 @@ export const ClientesView: React.FC<ClientesViewProps> = ({ onGenerateInvoice })
               type="text"
               placeholder="Buscar por nombre o teléfono..."
               value={searchTerm}
-              onChange={(e) => setSearchTerm(e.target.value)}
-              className="w-48 bg-transparent text-xs text-zinc-100 placeholder-zinc-500 focus:outline-none"
+              onChange={(e) => {
+                setSearchTerm(e.target.value);
+                setCustPage(1);
+              }}
+              className="w-40 bg-transparent text-xs text-zinc-100 placeholder-zinc-500 focus:outline-none sm:w-48"
             />
           </div>
           <button
@@ -155,15 +160,23 @@ export const ClientesView: React.FC<ClientesViewProps> = ({ onGenerateInvoice })
         </form>
       )}
 
-      <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-        {customers
-          .filter(
-            (c) =>
-              !searchTerm.trim() ||
-              c.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
-              c.phone.toLowerCase().includes(searchTerm.toLowerCase())
-          )
-          .map((c) => {
+      {(() => {
+        const filteredCustomers = customers.filter(
+          (c) =>
+            !searchTerm.trim() ||
+            c.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
+            c.phone.toLowerCase().includes(searchTerm.toLowerCase())
+        );
+        const totalCustPages = Math.max(1, Math.ceil(filteredCustomers.length / CUST_PAGE_SIZE));
+        const safeCustPage = Math.min(custPage, totalCustPages);
+        const paginatedCustomers = filteredCustomers.slice(
+          (safeCustPage - 1) * CUST_PAGE_SIZE,
+          safeCustPage * CUST_PAGE_SIZE
+        );
+        return (
+          <>
+            <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+              {paginatedCustomers.map((c) => {
           const custOrders = orders.filter((o) => o.customer_id === c.id && o.status !== 'CANCELADO');
           const totalSpent = custOrders.reduce((s, o) => s + o.total_amount, 0);
           const totalQty = custOrders.reduce(
@@ -243,7 +256,40 @@ export const ClientesView: React.FC<ClientesViewProps> = ({ onGenerateInvoice })
             </div>
           );
         })}
-      </div>
+            </div>
+            {filteredCustomers.length > CUST_PAGE_SIZE && (
+              <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-zinc-800 bg-[#16181D] px-4 py-2.5 text-[11px] text-zinc-400">
+                <span>
+                  Mostrando {(safeCustPage - 1) * CUST_PAGE_SIZE + 1}–
+                  {Math.min(safeCustPage * CUST_PAGE_SIZE, filteredCustomers.length)} de{' '}
+                  <strong className="text-zinc-200">{filteredCustomers.length}</strong> cliente(s)
+                </span>
+                <div className="flex items-center gap-2">
+                  <button
+                    type="button"
+                    disabled={safeCustPage <= 1}
+                    onClick={() => setCustPage((p) => Math.max(1, p - 1))}
+                    className="rounded border border-zinc-700 px-2.5 py-1 text-zinc-200 hover:bg-zinc-800 disabled:opacity-40"
+                  >
+                    Anterior
+                  </button>
+                  <span className="text-zinc-300">
+                    Página {safeCustPage} / {totalCustPages}
+                  </span>
+                  <button
+                    type="button"
+                    disabled={safeCustPage >= totalCustPages}
+                    onClick={() => setCustPage((p) => Math.min(totalCustPages, p + 1))}
+                    className="rounded border border-zinc-700 px-2.5 py-1 text-zinc-200 hover:bg-zinc-800 disabled:opacity-40"
+                  >
+                    Siguiente
+                  </button>
+                </div>
+              </div>
+            )}
+          </>
+        );
+      })()}
 
       {waCustomer && (
         <WhatsAppModal

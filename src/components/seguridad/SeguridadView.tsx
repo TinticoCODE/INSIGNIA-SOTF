@@ -1,9 +1,9 @@
 import React, { useState } from 'react';
-import { Shield, Download, Upload, History, UserPlus, CheckCircle2, Cloud } from 'lucide-react';
+import { Shield, Download, Upload, History, UserPlus, CheckCircle2, Cloud, RotateCcw, Trash2, Save } from 'lucide-react';
 import { useStore } from '../../context/StoreContext';
 import { useAuth } from '../../context/AuthContext';
 import type { UserRole } from '../../types/erp';
-import { formatDateShort } from '../../utils/format';
+import { formatDateShort, formatMoney } from '../../utils/format';
 
 const ROLES: { role: UserRole; permissions: string }[] = [
   { role: 'Propietario', permissions: 'Acceso total, utilidades, auditoría y configuración' },
@@ -23,6 +23,10 @@ export const SeguridadView: React.FC = () => {
     addTeamMember,
     toggleTeamMember,
     restoreBackup,
+    autoSnapshots,
+    createAutoSnapshot,
+    restoreAutoSnapshot,
+    deleteAutoSnapshot,
     categories,
     products,
     engravingServices,
@@ -320,6 +324,89 @@ export const SeguridadView: React.FC = () => {
           </div>
         </div>
       )}
+
+      {/* Automatic Restore Points (Last 5 Snapshots) */}
+      <div
+        className="space-y-3 rounded-xl border p-5"
+        style={{ backgroundColor: 'var(--bg-card)', borderColor: 'var(--border-subtle)' }}
+      >
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h3 className="flex items-center gap-2 text-sm font-semibold text-zinc-100">
+              <History className="h-4 w-4 text-[#22C55E]" />
+              Puntos de Restauración Automáticos (Últimos 5)
+            </h3>
+            <p className="text-[11px] text-zinc-500">
+              Se crean automáticamente cada 5 minutos con actividad y antes de cada restauración o reinicio
+            </p>
+          </div>
+          <button
+            type="button"
+            onClick={() => {
+              createAutoSnapshot('Punto manual guardado por usuario');
+              setRestoreSuccess('Punto de restauración guardado correctamente.');
+              setTimeout(() => setRestoreSuccess(null), 4000);
+            }}
+            className="inline-flex items-center gap-1.5 rounded-lg border border-emerald-500/40 bg-emerald-500/10 px-3 py-1.5 text-xs font-semibold text-[#22C55E] hover:bg-emerald-500/20"
+          >
+            <Save className="h-3.5 w-3.5" /> Crear Punto Ahora
+          </button>
+        </div>
+
+        {autoSnapshots.length === 0 ? (
+          <p className="text-xs text-zinc-500">
+            Aún no hay puntos guardados. Haz clic en "Crear Punto Ahora" o continúa operando normalmente.
+          </p>
+        ) : (
+          <div className="space-y-2">
+            {autoSnapshots.map((snap) => (
+              <div
+                key={snap.id}
+                className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-zinc-800 bg-[#0D0E12]/70 px-3 py-2 text-xs"
+              >
+                <div>
+                  <p className="font-medium text-zinc-100">{snap.reason}</p>
+                  <p className="text-[11px] text-zinc-400">
+                    {formatDateShort(snap.createdAt)} · {snap.productsCount} prod. ·{' '}
+                    {snap.ordersCount} pedidos · Caja:{' '}
+                    {formatMoney(
+                      snap.cashBalance,
+                      settings.currency,
+                      settings.exchangeRateCopPerUsd
+                    )}
+                  </p>
+                </div>
+                <div className="flex items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const res = restoreAutoSnapshot(snap.id);
+                      if (res.ok) {
+                        setRestoreSuccess(
+                          `Sistema restaurado al punto "${snap.reason}" (${formatDateShort(snap.createdAt)}).`
+                        );
+                      } else {
+                        setRestoreError(res.error || 'No se pudo restaurar el punto.');
+                      }
+                    }}
+                    className="inline-flex items-center gap-1 rounded-md bg-violet-600/20 px-2.5 py-1 text-[11px] font-semibold text-violet-300 hover:bg-violet-600/30"
+                  >
+                    <RotateCcw className="h-3 w-3" /> Restaurar
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => deleteAutoSnapshot(snap.id)}
+                    className="text-zinc-500 hover:text-red-400"
+                    title="Eliminar punto"
+                  >
+                    <Trash2 className="h-3.5 w-3.5" />
+                  </button>
+                </div>
+              </div>
+            ))}
+          </div>
+        )}
+      </div>
 
       {/* Team Members for this Google Account */}
       <div

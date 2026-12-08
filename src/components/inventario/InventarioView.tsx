@@ -47,6 +47,10 @@ export const InventarioView: React.FC = () => {
   const [invSupFilter, setInvSupFilter] = useState('ALL');
   const [page, setPage] = useState(1);
   const PAGE_SIZE = 20;
+  const [movSearch, setMovSearch] = useState('');
+  const [movTypeFilter, setMovTypeFilter] = useState('ALL');
+  const [movPage, setMovPage] = useState(1);
+  const MOV_PAGE_SIZE = 25;
   const [expandedLotsId, setExpandedLotsId] = useState<string | null>(null);
   const [editingLotKey, setEditingLotKey] = useState<string | null>(null);
   const [editingLotCost, setEditingLotCost] = useState<number>(0);
@@ -895,46 +899,126 @@ export const InventarioView: React.FC = () => {
         </div>
       )}
 
-      {tab === 'movimientos' && (
-        <div
-          className="overflow-x-auto rounded-xl border"
-          style={{ backgroundColor: 'var(--bg-card)', borderColor: 'var(--border-subtle)' }}
-        >
-          <table className="w-full text-left text-xs">
-            <thead className="border-b border-zinc-800 text-[11px] uppercase text-zinc-500">
-              <tr>
-                <th className="px-4 py-3">Fecha</th>
-                <th className="px-4 py-3">Producto</th>
-                <th className="px-4 py-3">Tipo</th>
-                <th className="px-4 py-3">Cantidad</th>
-                <th className="px-4 py-3">Notas</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-zinc-800/70">
-              {movements.map((m) => {
-                const p = products.find((x) => x.id === m.product_id);
-                const info = movLabel[m.type];
-                return (
-                  <tr key={m.id} className="hover:bg-zinc-800/30">
-                    <td className="px-4 py-3 text-zinc-400">{formatDateShort(m.created_at)}</td>
-                    <td className="px-4 py-3 font-medium text-zinc-100">{p?.name}</td>
-                    <td className={`px-4 py-3 font-medium ${info.cls}`}>
-                      {m.type === 'IN_PURCHASE' ? (
-                        <ArrowUpRight className="mr-1 inline h-3.5 w-3.5" />
-                      ) : (
-                        <ArrowDownRight className="mr-1 inline h-3.5 w-3.5" />
-                      )}
-                      {info.text}
-                    </td>
-                    <td className="px-4 py-3 font-semibold text-zinc-100">{m.quantity}</td>
-                    <td className="px-4 py-3 text-zinc-400">{m.notes}</td>
-                  </tr>
-                );
-              })}
-            </tbody>
-          </table>
-        </div>
-      )}
+      {tab === 'movimientos' && (() => {
+        const filteredMovs = movements.filter((m) => {
+          if (movTypeFilter !== 'ALL' && m.type !== movTypeFilter) return false;
+          const q = movSearch.trim().toLowerCase();
+          if (!q) return true;
+          const p = products.find((x) => x.id === m.product_id);
+          return (
+            (p?.name || '').toLowerCase().includes(q) ||
+            (p?.sku || '').toLowerCase().includes(q) ||
+            m.notes.toLowerCase().includes(q)
+          );
+        });
+        const totalMovPages = Math.max(1, Math.ceil(filteredMovs.length / MOV_PAGE_SIZE));
+        const safeMovPage = Math.min(movPage, totalMovPages);
+        const paginatedMovs = filteredMovs.slice(
+          (safeMovPage - 1) * MOV_PAGE_SIZE,
+          safeMovPage * MOV_PAGE_SIZE
+        );
+        return (
+          <div
+            className="overflow-x-auto rounded-xl border"
+            style={{ backgroundColor: 'var(--bg-card)', borderColor: 'var(--border-subtle)' }}
+          >
+            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-zinc-800 px-4 py-3">
+              <span className="text-xs font-semibold text-zinc-100">
+                Kardex / Movimientos ({filteredMovs.length})
+              </span>
+              <div className="flex flex-wrap items-center gap-2">
+                <input
+                  value={movSearch}
+                  onChange={(e) => {
+                    setMovSearch(e.target.value);
+                    setMovPage(1);
+                  }}
+                  placeholder="Buscar producto, lote, color..."
+                  className="rounded-lg border border-zinc-800 bg-[#0D0E12] px-2.5 py-1 text-xs text-zinc-100"
+                />
+                <select
+                  value={movTypeFilter}
+                  onChange={(e) => {
+                    setMovTypeFilter(e.target.value);
+                    setMovPage(1);
+                  }}
+                  className="rounded-lg border border-zinc-800 bg-[#0D0E12] px-2.5 py-1 text-xs text-zinc-200"
+                >
+                  <option value="ALL">Todos los tipos</option>
+                  <option value="IN_PURCHASE">Entrada compra</option>
+                  <option value="OUT_SALE">Salida venta</option>
+                  <option value="OUT_WASTE_MERMA">Merma / Garantía</option>
+                  <option value="ADJUSTMENT">Ajuste</option>
+                  <option value="RESERVATION">Reserva pedido</option>
+                </select>
+              </div>
+            </div>
+            <table className="w-full text-left text-xs">
+              <thead className="border-b border-zinc-800 text-[11px] uppercase text-zinc-500">
+                <tr>
+                  <th className="px-4 py-3">Fecha</th>
+                  <th className="px-4 py-3">Producto</th>
+                  <th className="px-4 py-3">Tipo</th>
+                  <th className="px-4 py-3">Cantidad</th>
+                  <th className="px-4 py-3">Notas</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-zinc-800/70">
+                {paginatedMovs.map((m) => {
+                  const p = products.find((x) => x.id === m.product_id);
+                  const info = movLabel[m.type];
+                  return (
+                    <tr key={m.id} className={`hover:bg-zinc-800/30 ${m.reversed ? 'opacity-50' : ''}`}>
+                      <td className="px-4 py-3 text-zinc-400">{formatDateShort(m.created_at)}</td>
+                      <td className="px-4 py-3 font-medium text-zinc-100">{p?.name}</td>
+                      <td className={`px-4 py-3 font-medium ${info.cls}`}>
+                        {m.type === 'IN_PURCHASE' ? (
+                          <ArrowUpRight className="mr-1 inline h-3.5 w-3.5" />
+                        ) : (
+                          <ArrowDownRight className="mr-1 inline h-3.5 w-3.5" />
+                        )}
+                        {info.text}
+                      </td>
+                      <td className="px-4 py-3 font-semibold text-zinc-100">{m.quantity}</td>
+                      <td className="px-4 py-3 text-zinc-400">{m.notes}</td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+            {filteredMovs.length > 0 && (
+              <div className="flex flex-wrap items-center justify-between gap-2 border-t border-zinc-800 px-4 py-2.5 text-[11px] text-zinc-400">
+                <span>
+                  Mostrando {(safeMovPage - 1) * MOV_PAGE_SIZE + 1}–
+                  {Math.min(safeMovPage * MOV_PAGE_SIZE, filteredMovs.length)} de{' '}
+                  <strong className="text-zinc-200">{filteredMovs.length}</strong> movimiento(s)
+                </span>
+                <div className="flex items-center gap-2">
+                  <button
+                    type="button"
+                    disabled={safeMovPage <= 1}
+                    onClick={() => setMovPage((p) => Math.max(1, p - 1))}
+                    className="rounded border border-zinc-700 px-2.5 py-1 text-zinc-200 hover:bg-zinc-800 disabled:opacity-40"
+                  >
+                    Anterior
+                  </button>
+                  <span className="text-zinc-300">
+                    Página {safeMovPage} / {totalMovPages}
+                  </span>
+                  <button
+                    type="button"
+                    disabled={safeMovPage >= totalMovPages}
+                    onClick={() => setMovPage((p) => Math.min(totalMovPages, p + 1))}
+                    className="rounded border border-zinc-700 px-2.5 py-1 text-zinc-200 hover:bg-zinc-800 disabled:opacity-40"
+                  >
+                    Siguiente
+                  </button>
+                </div>
+              </div>
+            )}
+          </div>
+        );
+      })()}
 
       {tab === 'categorias' && (
         <div className="space-y-4">

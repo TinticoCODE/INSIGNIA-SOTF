@@ -73,6 +73,9 @@ export const VentasView: React.FC<VentasViewProps> = ({
     initialCustomerId || initialOrderStatus ? 'pos' : 'lista'
   );
   const [filterStatus, setFilterStatus] = useState<string>('ALL');
+  const [orderSearch, setOrderSearch] = useState('');
+  const [orderPage, setOrderPage] = useState(1);
+  const ORDER_PAGE_SIZE = 20;
   const [ticketOrder, setTicketOrder] = useState<Order | null>(null);
   const [invoiceOrder, setInvoiceOrder] = useState<Order | null>(null);
   const [docMode, setDocMode] = useState<'FACTURA' | 'COTIZACION'>('FACTURA');
@@ -444,8 +447,23 @@ export const VentasView: React.FC<VentasViewProps> = ({
     setInvoiceOrder(res.order);
   };
 
-  const filteredOrders =
-    filterStatus === 'ALL' ? orders : orders.filter((o) => o.status === filterStatus);
+  const filteredOrders = orders.filter((o) => {
+    if (filterStatus !== 'ALL' && o.status !== filterStatus) return false;
+    const q = orderSearch.trim().toLowerCase();
+    if (!q) return true;
+    const cust = customers.find((c) => c.id === o.customer_id);
+    return (
+      o.folio.toLowerCase().includes(q) ||
+      (cust?.name || '').toLowerCase().includes(q) ||
+      o.items.some((it) => (it.engraving_text || '').toLowerCase().includes(q))
+    );
+  });
+  const totalOrderPages = Math.max(1, Math.ceil(filteredOrders.length / ORDER_PAGE_SIZE));
+  const safeOrderPage = Math.min(orderPage, totalOrderPages);
+  const paginatedOrders = filteredOrders.slice(
+    (safeOrderPage - 1) * ORDER_PAGE_SIZE,
+    safeOrderPage * ORDER_PAGE_SIZE
+  );
 
   return (
     <div className="space-y-5">
@@ -1108,20 +1126,35 @@ export const VentasView: React.FC<VentasViewProps> = ({
       ) : (
         /* Orders List */
         <div className="no-print space-y-4">
-          <div className="flex flex-wrap gap-1.5">
-            {(['ALL', ...Object.keys(STATUS_LABELS)] as const).map((st) => (
-              <button
-                key={st}
-                onClick={() => setFilterStatus(st)}
-                className={`rounded-lg px-2.5 py-1 text-xs font-medium ${
-                  filterStatus === st
-                    ? 'bg-zinc-800 text-white'
-                    : 'text-zinc-400 hover:text-zinc-200'
-                }`}
-              >
-                {st === 'ALL' ? 'Todos' : STATUS_LABELS[st as OrderStatus].label}
-              </button>
-            ))}
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="flex flex-wrap gap-1.5">
+              {(['ALL', ...Object.keys(STATUS_LABELS)] as const).map((st) => (
+                <button
+                  key={st}
+                  onClick={() => {
+                    setFilterStatus(st);
+                    setOrderPage(1);
+                  }}
+                  className={`rounded-lg px-2.5 py-1 text-xs font-medium ${
+                    filterStatus === st
+                      ? 'bg-zinc-800 text-white'
+                      : 'text-zinc-400 hover:text-zinc-200'
+                  }`}
+                >
+                  {st === 'ALL' ? 'Todos' : STATUS_LABELS[st as OrderStatus].label}
+                </button>
+              ))}
+            </div>
+            <input
+              type="text"
+              value={orderSearch}
+              onChange={(e) => {
+                setOrderSearch(e.target.value);
+                setOrderPage(1);
+              }}
+              placeholder="Buscar folio, cliente o texto..."
+              className="w-full rounded-lg border border-zinc-800 bg-[#0D0E12] px-3 py-1.5 text-xs text-zinc-100 sm:w-56"
+            />
           </div>
 
           <div
@@ -1141,7 +1174,7 @@ export const VentasView: React.FC<VentasViewProps> = ({
                 </tr>
               </thead>
               <tbody className="divide-y divide-zinc-800/70">
-                {filteredOrders.map((ord) => {
+                {paginatedOrders.map((ord) => {
                   const cust = customers.find((c) => c.id === ord.customer_id);
                   const balance = Math.max(0, ord.total_amount - ord.paid_amount);
                   return (
@@ -1299,6 +1332,36 @@ export const VentasView: React.FC<VentasViewProps> = ({
                 })}
               </tbody>
             </table>
+            {filteredOrders.length > 0 && (
+              <div className="flex flex-wrap items-center justify-between gap-2 border-t border-zinc-800 px-4 py-2.5 text-[11px] text-zinc-400">
+                <span>
+                  Mostrando {(safeOrderPage - 1) * ORDER_PAGE_SIZE + 1}–
+                  {Math.min(safeOrderPage * ORDER_PAGE_SIZE, filteredOrders.length)} de{' '}
+                  <strong className="text-zinc-200">{filteredOrders.length}</strong> pedido(s)
+                </span>
+                <div className="flex items-center gap-2">
+                  <button
+                    type="button"
+                    disabled={safeOrderPage <= 1}
+                    onClick={() => setOrderPage((p) => Math.max(1, p - 1))}
+                    className="rounded border border-zinc-700 px-2.5 py-1 text-zinc-200 hover:bg-zinc-800 disabled:opacity-40"
+                  >
+                    Anterior
+                  </button>
+                  <span className="text-zinc-300">
+                    Página {safeOrderPage} / {totalOrderPages}
+                  </span>
+                  <button
+                    type="button"
+                    disabled={safeOrderPage >= totalOrderPages}
+                    onClick={() => setOrderPage((p) => Math.min(totalOrderPages, p + 1))}
+                    className="rounded border border-zinc-700 px-2.5 py-1 text-zinc-200 hover:bg-zinc-800 disabled:opacity-40"
+                  >
+                    Siguiente
+                  </button>
+                </div>
+              </div>
+            )}
           </div>
         </div>
       )}

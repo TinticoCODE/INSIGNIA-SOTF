@@ -3,6 +3,7 @@ import { Menu, CheckCircle2, WifiOff, Coins, RefreshCw, Search, Bell, Download }
 import { useAuth } from '../../context/AuthContext';
 import { useStore } from '../../context/StoreContext';
 import { formatDateTimeHeader } from '../../utils/format';
+import { canAccessSection } from '../../utils/permissions';
 import type { NavSection } from '../../types/erp';
 
 interface TopbarProps {
@@ -80,8 +81,8 @@ export const Topbar: React.FC<TopbarProps> = ({ onOpenMobile, onNavigate }) => {
         type: 'warn',
       })
     );
-    return list;
-  }, [products, orders, financialMetrics.issues]);
+    return list.filter((item) => canAccessSection(settings.userRole, item.target));
+  }, [products, orders, financialMetrics.issues, settings.userRole]);
 
   const searchResults = useMemo(() => {
     const q = query.trim().toLowerCase();
@@ -110,7 +111,7 @@ export const Topbar: React.FC<TopbarProps> = ({ onOpenMobile, onNavigate }) => {
 
   return (
     <header
-      className="no-print flex flex-wrap items-center justify-between gap-4 border-b px-4 py-3.5 sm:px-6"
+      className="no-print flex flex-wrap items-center justify-between gap-3 border-b px-3 py-3 sm:gap-4 sm:px-6 sm:py-3.5"
       style={{ borderColor: 'var(--border-subtle)' }}
     >
       <div className="flex items-center gap-3">
@@ -165,7 +166,7 @@ export const Topbar: React.FC<TopbarProps> = ({ onOpenMobile, onNavigate }) => {
           </button>
         )}
         {/* Global Search */}
-        <div className="relative hidden md:block">
+        <div className="relative w-full sm:w-auto">
           <div
             className="flex items-center gap-2 rounded-xl border px-3 py-1.5"
             style={{
@@ -173,17 +174,17 @@ export const Topbar: React.FC<TopbarProps> = ({ onOpenMobile, onNavigate }) => {
               borderColor: 'var(--border-subtle)',
             }}
           >
-            <Search className="h-3.5 w-3.5 text-zinc-500" />
+            <Search className="h-3.5 w-3.5 shrink-0 text-zinc-500" />
             <input
               type="text"
               placeholder="Buscar folio, SKU o cliente..."
               value={query}
               onChange={(e) => setQuery(e.target.value)}
-              className="w-48 bg-transparent text-xs text-zinc-100 placeholder-zinc-500 focus:outline-none"
+              className="w-full bg-transparent text-xs text-zinc-100 placeholder-zinc-500 focus:outline-none sm:w-44 md:w-52"
             />
           </div>
           {searchResults.length > 0 && (
-            <div className="absolute right-0 z-50 mt-1 w-64 rounded-xl border border-zinc-800 bg-[#16181D] p-1.5 shadow-xl">
+            <div className="absolute left-0 right-0 z-50 mt-1 rounded-xl border border-zinc-800 bg-[#16181D] p-1.5 shadow-xl sm:left-auto sm:w-64">
               {searchResults.map((r, i) => (
                 <button
                   key={i}
@@ -220,29 +221,44 @@ export const Topbar: React.FC<TopbarProps> = ({ onOpenMobile, onNavigate }) => {
             )}
           </button>
           {showNotifs && (
-            <div className="absolute right-0 z-50 mt-2 w-72 rounded-xl border border-zinc-800 bg-[#16181D] p-3 shadow-xl">
-              <p className="mb-2 text-xs font-semibold text-zinc-100">
-                Alertas del Taller ({notifications.length})
-              </p>
-              <div className="max-h-60 space-y-1.5 overflow-y-auto">
-                {notifications.length === 0 ? (
-                  <p className="text-[11px] text-zinc-500">Sin alertas pendientes.</p>
-                ) : (
-                  notifications.map((n) => (
-                    <button
-                      key={n.id}
-                      onClick={() => {
-                        onNavigate(n.target);
-                        setShowNotifs(false);
-                      }}
-                      className="block w-full rounded-lg bg-[#0D0E12] px-2.5 py-2 text-left text-[11px] text-zinc-300 hover:bg-zinc-800"
-                    >
-                      {n.text}
-                    </button>
-                  ))
-                )}
+            <>
+              <div
+                className="fixed inset-0 z-40"
+                onClick={() => setShowNotifs(false)}
+              />
+              <div className="fixed inset-x-3 top-20 z-50 rounded-xl border border-zinc-800 bg-[#16181D] p-3 shadow-2xl sm:absolute sm:inset-x-auto sm:right-0 sm:top-full sm:mt-2 sm:w-80">
+                <div className="mb-2 flex items-center justify-between">
+                  <p className="text-xs font-semibold text-zinc-100">
+                    Alertas del Taller ({notifications.length})
+                  </p>
+                  <button
+                    type="button"
+                    onClick={() => setShowNotifs(false)}
+                    className="text-[11px] text-zinc-400 hover:text-zinc-200"
+                  >
+                    Cerrar
+                  </button>
+                </div>
+                <div className="max-h-60 space-y-1.5 overflow-y-auto">
+                  {notifications.length === 0 ? (
+                    <p className="text-[11px] text-zinc-500">Sin alertas pendientes.</p>
+                  ) : (
+                    notifications.map((n) => (
+                      <button
+                        key={n.id}
+                        onClick={() => {
+                          onNavigate(n.target);
+                          setShowNotifs(false);
+                        }}
+                        className="block w-full rounded-lg bg-[#0D0E12] px-2.5 py-2 text-left text-[11px] text-zinc-300 hover:bg-zinc-800"
+                      >
+                        {n.text}
+                      </button>
+                    ))
+                  )}
+                </div>
               </div>
-            </div>
+            </>
           )}
         </div>
 

@@ -1,5 +1,5 @@
 import React, { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react';
-import { doc, onSnapshot, setDoc } from 'firebase/firestore';
+import { doc, onSnapshot, runTransaction, setDoc } from 'firebase/firestore';
 import { fetchUsdToCopRate } from '../services/exchangeRate';
 import { db, isFirebaseConfigured } from '../services/firebase';
 import { computeFinancialMetrics, type ReconciliationIssue, type UnifiedFinancialMetrics } from '../utils/financeEngine';
@@ -75,9 +75,23 @@ interface StoreState {
   settings: AppSettings;
 }
 
+export interface AutoSnapshot {
+  id: string;
+  createdAt: string;
+  reason: string;
+  productsCount: number;
+  ordersCount: number;
+  cashBalance: number;
+  payload: StoreState;
+}
+
 interface StoreContextValue extends StoreState {
   isOnline: boolean;
   financialMetrics: UnifiedFinancialMetrics;
+  autoSnapshots: AutoSnapshot[];
+  createAutoSnapshot: (reason?: string) => void;
+  restoreAutoSnapshot: (snapshotId: string) => { ok: boolean; error?: string };
+  deleteAutoSnapshot: (snapshotId: string) => void;
   updateSettings: (partial: Partial<AppSettings>) => void;
   refreshExchangeRate: () => Promise<void>;
   isFetchingRate: boolean;
@@ -173,6 +187,19 @@ interface StoreContextValue extends StoreState {
 }
 
 const getStorageKey = (uid?: string) => `insignia_erp_prod_v1_${uid || 'local'}`;
+const getAutoSnapshotsKey = (uid?: string) => `insignia_erp_auto_snapshots_v1_${uid || 'local'}`;
+const MAX_AUTO_SNAPSHOTS = 5;
+
+function loadAutoSnapshotsForUser(uid?: string): AutoSnapshot[] {
+  try {
+    const raw = localStorage.getItem(getAutoSnapshotsKey(uid));
+    if (!raw) return [];
+    const parsed = JSON.parse(raw);
+    return Array.isArray(parsed) ? parsed.slice(0, MAX_AUTO_SNAPSHOTS) : [];
+  } catch {
+    return [];
+  }
+}
 
 function createInitialStateForUser(user: AuthUser | null): StoreState {
   const userName = user?.displayName || DEFAULT_SETTINGS.userName;
@@ -511,13 +538,75 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
   );
   const cloudLoadedRef = useRef(false);
   const skipNextCloudWriteRef = useRef(false);
+  const cloudVersionRef = useRef(0);
+  const deviceIdRef = useRef(`dev-${Math.random().toString(36).slice(2, 10)}`);
+  const lastAutoSnapTimeRef = useRef(0);
+  const [autoSnapshots, setAutoSnapshots] = useState<AutoSnapshot[]>(() =>
+    loadAutoSnapshotsForUser(user?.uid)
+  );
 
   // Recargar estado aislado cuando cambia la cuenta de Google (user.uid)
   useEffect(() => {
     cloudLoadedRef.current = false;
     skipNextCloudWriteRef.current = true;
+    cloudVersionRef.current = 0;
     setState(loadStateForUser(user));
+    setAutoSnapshots(loadAutoSnapshotsForUser(user?.uid));
   }, [user?.uid]);
+
+  const persistAutoSnapshots = useCallback(
+    (next: AutoSnapshot[]) => {
+      const trimmed = next.slice(0, MAX_AUTO_SNAPSHOTS);
+      setAutoSnapshots(trimmed);
+      try {
+        localStorage.setItem(getAutoSnapshotsKey(user?.uid), JSON.stringify(trimmed));
+      } catch {
+        // Ignorar límite de cuota si el estado es muy grande
+      }
+    },
+    [user?.uid]
+  );
+
+  const captureSnapshotNow = useCallback(
+    (sourceState: StoreState, reason: string) => {
+      const snap: AutoSnapshot = {
+        id: `snap-${Date.now()}-${Math.random().toString(36).slice(2, 5)}`,
+        createdAt: new Date().toISOString(),
+        reason,
+        productsCount: sourceState.products.length,
+        ordersCount: sourceState.orders.length,
+        cashBalance: sourceState.accounts.reduce((s, a) => s + a.balance, 0),
+        payload: sourceState,
+      };
+      lastAutoSnapTimeRef.current = Date.now();
+      const current = loadAutoSnapshotsForUser(user?.uid);
+      persistAutoSnapshots([snap, ...current]);
+    },
+    [user?.uid, persistAutoSnapshots]
+  );
+
+  const createAutoSnapshot = useCallback(
+    (reason = 'Punto de restauración manual') => {
+      captureSnapshotNow(state, reason);
+    },
+    [state, captureSnapshotNow]
+  );
+
+  const deleteAutoSnapshot = useCallback(
+    (snapshotId: string) => {
+      if (!canManageSecurity(state.settings.userRole)) return;
+      persistAutoSnapshots(autoSnapshots.filter((s) => s.id !== snapshotId));
+    },
+    [state.settings.userRole, autoSnapshots, persistAutoSnapshots]
+  );
+
+  // Captura automática periódica (cada 5 minutos si hay datos operativos)
+  useEffect(() => {
+    if (state.products.length === 0 && state.orders.length === 0) return;
+    const now = Date.now();
+    if (now - lastAutoSnapTimeRef.current < 5 * 60 * 1000) return;
+    captureSnapshotNow(state, 'Respaldo automático periódico');
+  }, [state, captureSnapshotNow]);
 
   // Guardar en localStorage aislado por UID
   useEffect(() => {
@@ -555,7 +644,13 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
       ref,
       (snap) => {
         if (snap.exists()) {
-          const data = snap.data() as Partial<StoreState>;
+          const data = snap.data() as Partial<StoreState> & {
+            syncVersion?: number;
+            lastDeviceId?: string;
+          };
+          if (typeof data.syncVersion === 'number') {
+            cloudVersionRef.current = data.syncVersion;
+          }
           skipNextCloudWriteRef.current = true;
           setState((prev) => {
             const nextPOs = data.purchaseOrders ?? prev.purchaseOrders;
@@ -584,8 +679,11 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
         } else {
           const fresh = createInitialStateForUser(user);
           skipNextCloudWriteRef.current = true;
+          cloudVersionRef.current = 1;
           setState(fresh);
-          setDoc(ref, fresh).catch(() => undefined);
+          setDoc(ref, { ...fresh, syncVersion: 1, lastDeviceId: deviceIdRef.current }).catch(
+            () => undefined
+          );
         }
         cloudLoadedRef.current = true;
       },
@@ -596,18 +694,52 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     return () => unsub();
   }, [user?.uid, isDemoMode]);
 
-  // Guardar cambios en Firestore para este UID con debounce
+  // Guardar cambios en Firestore usando transacción con control de versión optimista (multi-dispositivo)
   useEffect(() => {
     if (!user || isDemoMode || !isFirebaseConfigured || !db || !cloudLoadedRef.current) return;
     if (skipNextCloudWriteRef.current) {
       skipNextCloudWriteRef.current = false;
       return;
     }
-    const ref = doc(db, 'users', user.uid, 'erp', 'production');
+    const firestore = db;
+    const ref = doc(firestore, 'users', user.uid, 'erp', 'production');
     const timer = setTimeout(() => {
-      setDoc(ref, state, { merge: true }).catch(() => {
-        // Ignorar errores transitorios de red
-      });
+      runTransaction(firestore, async (tx) => {
+        const remoteSnap = await tx.get(ref);
+        const remoteData = remoteSnap.exists()
+          ? (remoteSnap.data() as { syncVersion?: number; lastDeviceId?: string })
+          : null;
+        const remoteVersion = typeof remoteData?.syncVersion === 'number' ? remoteData.syncVersion : 0;
+
+        // Si otro dispositivo guardó una versión más reciente, evitar sobrescritura ciega
+        if (
+          remoteVersion > cloudVersionRef.current &&
+          remoteData?.lastDeviceId &&
+          remoteData.lastDeviceId !== deviceIdRef.current
+        ) {
+          return { conflict: true, nextVersion: remoteVersion };
+        }
+
+        const nextVersion = Math.max(remoteVersion, cloudVersionRef.current) + 1;
+        tx.set(
+          ref,
+          {
+            ...state,
+            syncVersion: nextVersion,
+            lastDeviceId: deviceIdRef.current,
+          },
+          { merge: true }
+        );
+        return { conflict: false, nextVersion };
+      })
+        .then((res) => {
+          if (!res.conflict) {
+            cloudVersionRef.current = res.nextVersion;
+          }
+        })
+        .catch(() => {
+          // Ignorar errores transitorios de red
+        });
     }, 800);
     return () => clearTimeout(timer);
   }, [state, user, isDemoMode]);
@@ -691,6 +823,9 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
 
   const resetDemoData = () => {
     if (!canManageSecurity(state.settings.userRole)) return;
+    if (state.products.length > 0 || state.orders.length > 0) {
+      captureSnapshotNow(state, 'Antes de reiniciar datos en blanco');
+    }
     localStorage.removeItem(getStorageKey(user?.uid));
     setState(createInitialStateForUser(user));
   };
@@ -2564,6 +2699,7 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
 
   const restoreBackup = (backupData: Partial<StoreState>) => {
     if (!canManageSecurity(state.settings.userRole)) return;
+    captureSnapshotNow(state, 'Antes de restaurar respaldo JSON');
     setState((prev) => ({
       ...prev,
       categories: backupData.categories ?? prev.categories,
@@ -2592,12 +2728,28 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     }));
   };
 
+  const restoreAutoSnapshot = (snapshotId: string): { ok: boolean; error?: string } => {
+    if (!canManageSecurity(state.settings.userRole)) {
+      return { ok: false, error: 'Solo el Propietario puede restaurar puntos automáticos.' };
+    }
+    const found = autoSnapshots.find((s) => s.id === snapshotId);
+    if (!found) {
+      return { ok: false, error: 'Punto de restauración no encontrado.' };
+    }
+    restoreBackup(found.payload);
+    return { ok: true };
+  };
+
   return (
     <StoreContext.Provider
       value={{
         ...state,
         isOnline,
         financialMetrics,
+        autoSnapshots,
+        createAutoSnapshot,
+        restoreAutoSnapshot,
+        deleteAutoSnapshot,
         updateSettings,
         refreshExchangeRate,
         isFetchingRate,
