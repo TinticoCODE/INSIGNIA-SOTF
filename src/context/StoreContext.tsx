@@ -186,9 +186,33 @@ interface StoreContextValue extends StoreState {
   restoreBackup: (backupData: Partial<StoreState>) => void;
 }
 
-const getStorageKey = (uid?: string) => `insignia_erp_prod_v1_${uid || 'local'}`;
-const getAutoSnapshotsKey = (uid?: string) => `insignia_erp_auto_snapshots_v1_${uid || 'local'}`;
+const getStorageKey = (uid?: string) => `insignia_studio_prod_v2_${uid || 'local'}`;
+const getAutoSnapshotsKey = (uid?: string) =>
+  `insignia_studio_auto_snapshots_v2_${uid || 'local'}`;
 const MAX_AUTO_SNAPSHOTS = 5;
+
+function purgeLegacyQaStorageOnce() {
+  try {
+    if (localStorage.getItem('insignia_studio_v2_purged') === '1') return;
+    const keysToRemove: string[] = [];
+    for (let i = 0; i < localStorage.length; i++) {
+      const k = localStorage.key(i);
+      if (
+        k &&
+        (k.startsWith('insignia_erp_prod_v1_') ||
+          k.startsWith('insignia_erp_auto_snapshots_v1_') ||
+          k === 'insignia_erp_pos_draft_v1' ||
+          k === 'insignia_erp_pos_drafts_list_v1')
+      ) {
+        keysToRemove.push(k);
+      }
+    }
+    keysToRemove.forEach((k) => localStorage.removeItem(k));
+    localStorage.setItem('insignia_studio_v2_purged', '1');
+  } catch {
+    // Ignore storage errors
+  }
+}
 
 function loadAutoSnapshotsForUser(uid?: string): AutoSnapshot[] {
   try {
@@ -492,6 +516,7 @@ function recalculateProductsFromHistory(
 }
 
 function loadStateForUser(user: AuthUser | null): StoreState {
+  purgeLegacyQaStorageOnce();
   const fallback = createInitialStateForUser(user);
   try {
     const raw = localStorage.getItem(getStorageKey(user?.uid));
@@ -823,11 +848,26 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
 
   const resetDemoData = () => {
     if (!canManageSecurity(state.settings.userRole)) return;
-    if (state.products.length > 0 || state.orders.length > 0) {
-      captureSnapshotNow(state, 'Antes de reiniciar datos en blanco');
+    const fresh = createInitialStateForUser(user);
+    try {
+      localStorage.removeItem(getStorageKey(user?.uid));
+      localStorage.removeItem(getAutoSnapshotsKey(user?.uid));
+      localStorage.removeItem('insignia_erp_pos_draft_v1');
+      localStorage.removeItem('insignia_erp_pos_drafts_list_v1');
+    } catch {
+      // Ignore
     }
-    localStorage.removeItem(getStorageKey(user?.uid));
-    setState(createInitialStateForUser(user));
+    setAutoSnapshots([]);
+    lastAutoSnapTimeRef.current = 0;
+    setState(fresh);
+    if (user && !isDemoMode && isFirebaseConfigured && db) {
+      const ref = doc(db, 'users', user.uid, 'erp', 'production');
+      const nextVer = cloudVersionRef.current + 1;
+      cloudVersionRef.current = nextVer;
+      setDoc(ref, { ...fresh, syncVersion: nextVer, lastDeviceId: deviceIdRef.current }).catch(
+        () => undefined
+      );
+    }
   };
 
   /**

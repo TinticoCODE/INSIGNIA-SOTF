@@ -27,7 +27,7 @@ export const ConfiguracionView: React.FC = () => {
           Configuración del Sistema
         </h2>
         <p className="text-xs text-zinc-500">
-          Preferencias de Insignia Sotf, tipo de cambio y parámetros de taller
+          Preferencias de Insignia Studio, tipo de cambio y parámetros de taller
         </p>
       </div>
 
@@ -198,14 +198,14 @@ export const ConfiguracionView: React.FC = () => {
           <div>
             <p className="text-xs font-medium text-zinc-200">Reiniciar datos de la cuenta</p>
             <p className="text-[11px] text-zinc-500">
-              Deja en blanco los registros locales de esta sesión (productos, ventas, clientes y saldos en $0)
+              Deja todo en cero (productos, ventas, clientes, borradores, puntos de restauración y saldos en $0) tanto local como en la nube
             </p>
           </div>
           <button
             onClick={resetDemoData}
             className="inline-flex items-center gap-1.5 rounded-lg border border-red-500/40 bg-red-500/10 px-3 py-1.5 text-xs font-medium text-red-400 hover:bg-red-500/20"
           >
-            <RotateCcw className="h-3.5 w-3.5" /> Dejar en Blanco
+            <RotateCcw className="h-3.5 w-3.5" /> Dejar todo en cero
           </button>
         </div>
       </div>
