@@ -12,17 +12,13 @@ export interface AuthUser {
 interface AuthContextValue {
   user: AuthUser | null;
   loading: boolean;
-  isDemoMode: boolean;
   isFirebaseReady: boolean;
   authError: string | null;
   signInWithGoogle: () => Promise<void>;
-  enterLocalMode: () => void;
   logout: () => Promise<void>;
 }
 
 const AuthContext = createContext<AuthContextValue | null>(null);
-
-const LOCAL_SESSION_KEY = 'insignia_erp_local_session';
 
 function mapFirebaseUser(u: User): AuthUser {
   return {
@@ -35,29 +31,23 @@ function mapFirebaseUser(u: User): AuthUser {
 
 export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const [user, setUser] = useState<AuthUser | null>(null);
-  const [isDemoMode, setIsDemoMode] = useState<boolean>(() => {
-    try {
-      return localStorage.getItem(LOCAL_SESSION_KEY) === 'true';
-    } catch {
-      return false;
-    }
-  });
   const [loading, setLoading] = useState<boolean>(isFirebaseConfigured);
   const [authError, setAuthError] = useState<string | null>(null);
 
   useEffect(() => {
+    // Limpiar cualquier sesión local antigua si existía
+    try {
+      localStorage.removeItem('insignia_erp_local_session');
+    } catch {
+      // Ignore
+    }
+
     if (!isFirebaseConfigured || !auth) {
       setLoading(false);
       return;
     }
     const unsub = onAuthStateChanged(auth, (fbUser) => {
-      if (fbUser) {
-        setUser(mapFirebaseUser(fbUser));
-        setIsDemoMode(false);
-        localStorage.removeItem(LOCAL_SESSION_KEY);
-      } else {
-        setUser(null);
-      }
+      setUser(fbUser ? mapFirebaseUser(fbUser) : null);
       setLoading(false);
     });
     return () => unsub();
@@ -77,20 +67,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     }
   };
 
-  const enterLocalMode = () => {
-    setAuthError(null);
-    localStorage.setItem(LOCAL_SESSION_KEY, 'true');
-    setIsDemoMode(true);
-    setUser({
-      uid: 'local-user',
-      displayName: 'Propietario',
-      email: 'local@insigniastudio.co',
-    });
-  };
-
   const logout = async () => {
-    localStorage.removeItem(LOCAL_SESSION_KEY);
-    setIsDemoMode(false);
     if (isFirebaseConfigured && auth) {
       await signOut(auth);
     }
@@ -100,21 +77,11 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   return (
     <AuthContext.Provider
       value={{
-        user:
-          user ||
-          (isDemoMode
-            ? {
-                uid: 'local-user',
-                displayName: 'Propietario',
-                email: 'local@insigniastudio.co',
-              }
-            : null),
+        user,
         loading,
-        isDemoMode,
         isFirebaseReady: isFirebaseConfigured,
         authError,
         signInWithGoogle,
-        enterLocalMode,
         logout,
       }}
     >

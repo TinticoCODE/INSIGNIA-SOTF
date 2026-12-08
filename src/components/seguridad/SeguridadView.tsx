@@ -42,7 +42,7 @@ export const SeguridadView: React.FC = () => {
     funds,
     campaigns,
   } = useStore();
-  const { user, isDemoMode } = useAuth();
+  const { user } = useAuth();
 
   const [memberName, setMemberName] = useState('');
   const [memberEmail, setMemberEmail] = useState('');
@@ -261,9 +261,7 @@ export const SeguridadView: React.FC = () => {
             </p>
             <p className="text-[11px] text-zinc-400">
               Espacio privado UID: <span className="font-mono text-zinc-300">{user?.uid}</span> ·{' '}
-              {isDemoMode
-                ? 'Modo Local (permisos y copias en este navegador; requiere Google para nube)'
-                : 'Sincronizado en Firestore'}
+              Sincronizado en Firestore
               {lastBackupAt && ` · Última copia: ${lastBackupAt}`}
             </p>
           </div>

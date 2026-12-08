@@ -1,6 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { Menu, CheckCircle2, WifiOff, Coins, RefreshCw, Search, Bell, Download } from 'lucide-react';
-import { useAuth } from '../../context/AuthContext';
 import { useStore } from '../../context/StoreContext';
 import { formatDateTimeHeader } from '../../utils/format';
 import { canAccessSection } from '../../utils/permissions';
@@ -12,7 +11,6 @@ interface TopbarProps {
 }
 
 export const Topbar: React.FC<TopbarProps> = ({ onOpenMobile, onNavigate }) => {
-  const { isDemoMode } = useAuth();
   const {
     settings,
     isOnline,
@@ -136,11 +134,6 @@ export const Topbar: React.FC<TopbarProps> = ({ onOpenMobile, onNavigate }) => {
               <span className="inline-flex items-center gap-1 font-medium text-red-400">
                 <WifiOff className="h-3.5 w-3.5" />
                 Sin conexión (Operaciones bloqueadas)
-              </span>
-            ) : isDemoMode ? (
-              <span className="inline-flex items-center gap-1 font-medium text-amber-400">
-                <CheckCircle2 className="h-3.5 w-3.5" />
-                Modo local · Guardado en este navegador
               </span>
             ) : (
               <span className="inline-flex items-center gap-1 font-medium text-[#22C55E]">

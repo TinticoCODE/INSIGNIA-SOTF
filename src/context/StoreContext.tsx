@@ -87,6 +87,7 @@ export interface AutoSnapshot {
 
 interface StoreContextValue extends StoreState {
   isOnline: boolean;
+  cloudReady: boolean;
   financialMetrics: UnifiedFinancialMetrics;
   autoSnapshots: AutoSnapshot[];
   createAutoSnapshot: (reason?: string) => void;
@@ -554,7 +555,7 @@ function loadStateForUser(user: AuthUser | null): StoreState {
 const StoreContext = createContext<StoreContextValue | null>(null);
 
 export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
-  const { user, isDemoMode } = useAuth();
+  const { user } = useAuth();
   const [state, setState] = useState<StoreState>(() => loadStateForUser(user));
 
   const [isFetchingRate, setIsFetchingRate] = useState(false);
@@ -562,6 +563,7 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     typeof navigator !== 'undefined' ? navigator.onLine : true
   );
   const cloudLoadedRef = useRef(false);
+  const [cloudReady, setCloudReady] = useState(false);
   const skipNextCloudWriteRef = useRef(false);
   const cloudVersionRef = useRef(0);
   const deviceIdRef = useRef(`dev-${Math.random().toString(36).slice(2, 10)}`);
@@ -660,10 +662,12 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
 
   // Suscripción en tiempo real a Firestore para esta sesión de Google específica
   useEffect(() => {
-    if (!user || isDemoMode || !isFirebaseConfigured || !db) {
+    if (!user || !isFirebaseConfigured || !db) {
       cloudLoadedRef.current = false;
+      setCloudReady(true);
       return;
     }
+    setCloudReady(false);
     const ref = doc(db, 'users', user.uid, 'erp', 'production');
     const unsub = onSnapshot(
       ref,
@@ -711,17 +715,19 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
           );
         }
         cloudLoadedRef.current = true;
+        setCloudReady(true);
       },
       () => {
         cloudLoadedRef.current = true;
+        setCloudReady(true);
       }
     );
     return () => unsub();
-  }, [user?.uid, isDemoMode]);
+  }, [user?.uid]);
 
   // Guardar cambios en Firestore usando transacción con control de versión optimista (multi-dispositivo)
   useEffect(() => {
-    if (!user || isDemoMode || !isFirebaseConfigured || !db || !cloudLoadedRef.current) return;
+    if (!user || !isFirebaseConfigured || !db || !cloudLoadedRef.current) return;
     if (skipNextCloudWriteRef.current) {
       skipNextCloudWriteRef.current = false;
       return;
@@ -767,7 +773,7 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
         });
     }, 800);
     return () => clearTimeout(timer);
-  }, [state, user, isDemoMode]);
+  }, [state, user]);
 
   useEffect(() => {
     const onOnline = () => setIsOnline(true);
@@ -860,7 +866,7 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     setAutoSnapshots([]);
     lastAutoSnapTimeRef.current = 0;
     setState(fresh);
-    if (user && !isDemoMode && isFirebaseConfigured && db) {
+    if (user && isFirebaseConfigured && db) {
       const ref = doc(db, 'users', user.uid, 'erp', 'production');
       const nextVer = cloudVersionRef.current + 1;
       cloudVersionRef.current = nextVer;
@@ -2785,6 +2791,7 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
       value={{
         ...state,
         isOnline,
+        cloudReady,
         financialMetrics,
         autoSnapshots,
         createAutoSnapshot,

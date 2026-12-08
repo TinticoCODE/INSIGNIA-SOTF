@@ -20,11 +20,13 @@ import { CalculadoraView } from './components/calculadora/CalculadoraView';
 import { PuntoEquilibrioView } from './components/equilibrio/PuntoEquilibrioView';
 import { SeguridadView } from './components/seguridad/SeguridadView';
 import { ConfiguracionView } from './components/configuracion/ConfiguracionView';
+import { OnboardingWizard } from './components/onboarding/OnboardingWizard';
 
 const AppShell: React.FC = () => {
-  const { settings } = useStore();
+  const { settings, cloudReady } = useStore();
   const [active, setActive] = useState<NavSection>('dashboard');
   const [mobileOpen, setMobileOpen] = useState(false);
+  const [manualOnboarding, setManualOnboarding] = useState(false);
   const [accessNotice, setAccessNotice] = useState<string | null>(null);
   const [posCustomerId, setPosCustomerId] = useState<string | null>(null);
   const [posInitialStatus, setPosInitialStatus] = useState<'COTIZACION' | 'PENDIENTE_DISENO' | null>(null);
@@ -130,11 +132,18 @@ const AppShell: React.FC = () => {
               {active === 'calculadora' && <CalculadoraView />}
               {active === 'punto_equilibrio' && <PuntoEquilibrioView />}
               {active === 'seguridad' && <SeguridadView />}
-              {active === 'configuracion' && <ConfiguracionView />}
+              {active === 'configuracion' && (
+                <ConfiguracionView onOpenOnboarding={() => setManualOnboarding(true)} />
+              )}
             </>
           )}
         </main>
       </div>
+
+      {(manualOnboarding ||
+        (cloudReady && !settings.onboardingCompleted && settings.userRole === 'Propietario')) && (
+        <OnboardingWizard onClose={() => setManualOnboarding(false)} />
+      )}
     </div>
   );
 };

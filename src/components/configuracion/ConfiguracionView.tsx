@@ -1,9 +1,13 @@
 import React, { useState } from 'react';
-import { RotateCcw, RefreshCw, Flame, Plus, Trash2 } from 'lucide-react';
+import { RotateCcw, RefreshCw, Flame, Plus, Trash2, Sparkles } from 'lucide-react';
 import { useStore } from '../../context/StoreContext';
 import { DecimalInputControl } from '../common/DecimalInputControl';
 
-export const ConfiguracionView: React.FC = () => {
+interface ConfiguracionViewProps {
+  onOpenOnboarding?: () => void;
+}
+
+export const ConfiguracionView: React.FC<ConfiguracionViewProps> = ({ onOpenOnboarding }) => {
   const {
     settings,
     engravingServices,
@@ -194,7 +198,25 @@ export const ConfiguracionView: React.FC = () => {
           </div>
         </div>
 
-        <div className="border-t border-zinc-800 pt-4 flex items-center justify-between">
+        <div className="border-t border-zinc-800 pt-4 flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <p className="text-xs font-medium text-zinc-200">Guía de configuración inicial</p>
+            <p className="text-[11px] text-zinc-500">
+              Abre de nuevo el asistente paso a paso para configurar tu negocio, capital, tarifas y fondos
+            </p>
+          </div>
+          {onOpenOnboarding && (
+            <button
+              type="button"
+              onClick={onOpenOnboarding}
+              className="inline-flex items-center gap-1.5 rounded-lg border border-violet-500/40 bg-violet-600/15 px-3 py-1.5 text-xs font-semibold text-violet-300 hover:bg-violet-600/25"
+            >
+              <Sparkles className="h-3.5 w-3.5" /> Repetir Guía Inicial
+            </button>
+          )}
+        </div>
+
+        <div className="border-t border-zinc-800 pt-4 flex flex-wrap items-center justify-between gap-3">
           <div>
             <p className="text-xs font-medium text-zinc-200">Reiniciar datos de la cuenta</p>
             <p className="text-[11px] text-zinc-500">

@@ -315,5 +315,6 @@ export interface AppSettings {
   cashRegisterOpen: boolean;
   cashRegisterOpeningAmount: number;
   closedPeriods?: string[];
+  onboardingCompleted?: boolean;
   theme: 'dark' | 'light';
 }
