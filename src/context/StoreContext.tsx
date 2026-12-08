@@ -88,6 +88,8 @@ export interface AutoSnapshot {
 interface StoreContextValue extends StoreState {
   isOnline: boolean;
   cloudReady: boolean;
+  cloudSyncStatus: 'synced' | 'saving' | 'error';
+  cloudSyncError: string | null;
   financialMetrics: UnifiedFinancialMetrics;
   autoSnapshots: AutoSnapshot[];
   createAutoSnapshot: (reason?: string) => void;
@@ -191,6 +193,11 @@ const getStorageKey = (uid?: string) => `insignia_studio_prod_v2_${uid || 'local
 const getAutoSnapshotsKey = (uid?: string) =>
   `insignia_studio_auto_snapshots_v2_${uid || 'local'}`;
 const MAX_AUTO_SNAPSHOTS = 5;
+
+function sanitizeForFirestore<T>(payload: T): T {
+  // Elimina recursivamente cualquier propiedad `undefined` (Firestore rechaza `undefined`)
+  return JSON.parse(JSON.stringify(payload)) as T;
+}
 
 function purgeLegacyQaStorageOnce() {
   try {
@@ -564,7 +571,10 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
   );
   const cloudLoadedRef = useRef(false);
   const [cloudReady, setCloudReady] = useState(false);
+  const [cloudSyncStatus, setCloudSyncStatus] = useState<'synced' | 'saving' | 'error'>('synced');
+  const [cloudSyncError, setCloudSyncError] = useState<string | null>(null);
   const skipNextCloudWriteRef = useRef(false);
+  const pendingLocalWriteRef = useRef(false);
   const cloudVersionRef = useRef(0);
   const deviceIdRef = useRef(`dev-${Math.random().toString(36).slice(2, 10)}`);
   const lastAutoSnapTimeRef = useRef(0);
@@ -677,9 +687,25 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
             syncVersion?: number;
             lastDeviceId?: string;
           };
-          if (typeof data.syncVersion === 'number') {
-            cloudVersionRef.current = data.syncVersion;
+          const remoteVersion = typeof data.syncVersion === 'number' ? data.syncVersion : 0;
+
+          // Si ya cargamos y hay cambios locales pendientes o el snapshot es eco/antiguo de este mismo dispositivo, NO sobrescribir el estado local
+          if (cloudLoadedRef.current) {
+            if (pendingLocalWriteRef.current) {
+              return;
+            }
+            if (
+              data.lastDeviceId === deviceIdRef.current &&
+              remoteVersion <= cloudVersionRef.current
+            ) {
+              return;
+            }
+            if (remoteVersion > 0 && remoteVersion < cloudVersionRef.current) {
+              return;
+            }
           }
+
+          cloudVersionRef.current = Math.max(cloudVersionRef.current, remoteVersion);
           skipNextCloudWriteRef.current = true;
           setState((prev) => {
             const nextPOs = data.purchaseOrders ?? prev.purchaseOrders;
@@ -705,19 +731,23 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
               },
             };
           });
-        } else {
+        } else if (!cloudLoadedRef.current) {
           const fresh = createInitialStateForUser(user);
           skipNextCloudWriteRef.current = true;
           cloudVersionRef.current = 1;
           setState(fresh);
-          setDoc(ref, { ...fresh, syncVersion: 1, lastDeviceId: deviceIdRef.current }).catch(
-            () => undefined
-          );
+          setDoc(
+            ref,
+            sanitizeForFirestore({ ...fresh, syncVersion: 1, lastDeviceId: deviceIdRef.current })
+          ).catch((err) => {
+            console.error('[Firestore Init Error]', err);
+          });
         }
         cloudLoadedRef.current = true;
         setCloudReady(true);
       },
-      () => {
+      (err) => {
+        console.error('[Firestore Snapshot Error]', err);
         cloudLoadedRef.current = true;
         setCloudReady(true);
       }
@@ -734,7 +764,12 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     }
     const firestore = db;
     const ref = doc(firestore, 'users', user.uid, 'erp', 'production');
+    pendingLocalWriteRef.current = true;
+    setCloudSyncStatus('saving');
+    setCloudSyncError(null);
+
     const timer = setTimeout(() => {
+      const cleanState = sanitizeForFirestore(state);
       runTransaction(firestore, async (tx) => {
         const remoteSnap = await tx.get(ref);
         const remoteData = remoteSnap.exists()
@@ -752,26 +787,33 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
         }
 
         const nextVersion = Math.max(remoteVersion, cloudVersionRef.current) + 1;
-        tx.set(
-          ref,
-          {
-            ...state,
-            syncVersion: nextVersion,
-            lastDeviceId: deviceIdRef.current,
-          },
-          { merge: true }
-        );
+        tx.set(ref, {
+          ...cleanState,
+          syncVersion: nextVersion,
+          lastDeviceId: deviceIdRef.current,
+        });
         return { conflict: false, nextVersion };
       })
         .then((res) => {
+          pendingLocalWriteRef.current = false;
           if (!res.conflict) {
             cloudVersionRef.current = res.nextVersion;
+            setCloudSyncStatus('synced');
+            setCloudSyncError(null);
+          } else {
+            cloudVersionRef.current = res.nextVersion;
+            setCloudSyncStatus('synced');
           }
         })
-        .catch(() => {
-          // Ignorar errores transitorios de red
+        .catch((err) => {
+          pendingLocalWriteRef.current = false;
+          console.error('[Firestore Write Error]', err);
+          setCloudSyncStatus('error');
+          setCloudSyncError(
+            err instanceof Error ? err.message : 'Error guardando cambios en Firestore.'
+          );
         });
-    }, 800);
+    }, 350);
     return () => clearTimeout(timer);
   }, [state, user]);
 
@@ -870,9 +912,12 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
       const ref = doc(db, 'users', user.uid, 'erp', 'production');
       const nextVer = cloudVersionRef.current + 1;
       cloudVersionRef.current = nextVer;
-      setDoc(ref, { ...fresh, syncVersion: nextVer, lastDeviceId: deviceIdRef.current }).catch(
-        () => undefined
-      );
+      setDoc(
+        ref,
+        sanitizeForFirestore({ ...fresh, syncVersion: nextVer, lastDeviceId: deviceIdRef.current })
+      ).catch((err) => {
+        console.error('[Firestore Reset Error]', err);
+      });
     }
   };
 
@@ -2792,6 +2837,8 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
         ...state,
         isOnline,
         cloudReady,
+        cloudSyncStatus,
+        cloudSyncError,
         financialMetrics,
         autoSnapshots,
         createAutoSnapshot,
